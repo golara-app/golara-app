@@ -129,6 +129,25 @@ nav button{flex:1 0 62px;min-width:62px}
  nav button{flex-basis:58px;min-width:58px;font-size:10px}
  nav button .ic{font-size:19px}
 }
+
+/* صفوف الترتيب والقوائم على الجوال: لا نص عمودي ولا تداخل */
+.meta,.card,.hero,.news-body{overflow-wrap:break-word;word-break:normal}
+.lb{min-width:0}.lb>*{min-width:0}
+.st-row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;column-gap:9px;row-gap:2px;padding:9px 6px;border-bottom:1px solid var(--line)}
+.st-row:last-child{border-bottom:none}
+.st-rank{grid-row:1/3;width:30px;height:30px;border-radius:50%;background:#0c1330;border:1px solid var(--line);display:grid;place-items:center;font-weight:900;flex:none}
+.st-rank.g1{background:var(--gold);color:#1a1000}.st-rank.g2{background:#c0c7d6;color:#111}.st-rank.g3{background:#cd7f32;color:#111}
+.st-team{display:flex;align-items:center;gap:7px;min-width:0;font-weight:800;font-size:15px;line-height:1.35}
+.st-team .tlogo{flex:none;margin:0}
+.st-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.st-stats{grid-column:2;color:var(--mut);font-size:11.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-pts{grid-row:1/3;background:rgba(245,179,1,.12);color:var(--gold);padding:5px 10px;border-radius:999px;font-weight:800;font-size:12px;white-space:nowrap}
+.player{gap:10px}.player>div:first-child{flex:1;min-width:0}.player b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .meta{white-space:normal;line-height:1.5}
+.comm .info b{display:block;overflow:hidden;text-overflow:ellipsis}
+.comm .meta{white-space:normal;line-height:1.5}
+.news-meta{flex-wrap:wrap}
+@media (max-width:420px){.st-row{grid-template-columns:30px minmax(0,1fr) auto;column-gap:7px;padding:8px 4px}.st-team{font-size:14px}.st-stats{font-size:11px}.st-pts{padding:4px 8px;font-size:11.5px}}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body>
 <div class="toast" id="toast"></div>
 <div class="app">
@@ -958,10 +977,10 @@ function standingsRow(e,i,total){
  var zone='';
  if(e.note&&e.note.color)zone=e.note.color;
  else if(i<4)zone='#22c55e';else if(total>10&&i>=total-3)zone='#ef4444';
- return '<div class="lb" style="border-inline-start:4px solid '+(zone||'transparent')+'"><span class="rank '+(i<3?'g'+(i+1):'')+'">'+(i+1)+'</span>'+
-  '<b style="flex:1;display:flex;align-items:center;gap:6px">'+((e.team.logos&&e.team.logos[0])?'<img class="tlogo" src="'+esc(e.team.logos[0].href)+'" alt="" loading="lazy" onerror="this.remove()">':'')+esc(arTeam(e.team.shortDisplayName||e.team.displayName))+'</b>'+
-  '<span class="meta">لعب '+(st.gamesPlayed||0)+' · ف '+(st.wins||0)+' ت '+(st.ties||0)+' خ '+(st.losses||0)+' · فارق '+(st.pointDifferential||0)+'</span>'+
-  '<span class="earn">'+(st.points||0)+' نقطة</span></div>';
+ return '<div class="st-row" style="border-inline-start:4px solid '+(zone||'transparent')+'"><span class="st-rank '+(i<3?'g'+(i+1):'')+'">'+(i+1)+'</span>'+
+  '<span class="st-team">'+((e.team.logos&&e.team.logos[0])?'<img class="tlogo" src="'+esc(e.team.logos[0].href)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span class="st-name">'+esc(arTeam(e.team.shortDisplayName||e.team.displayName))+'</span></span>'+
+  '<span class="st-stats">لعب '+(st.gamesPlayed||0)+' · ف '+(st.wins||0)+' · ت '+(st.ties||0)+' · خ '+(st.losses||0)+' · فارق '+(st.pointDifferential||0)+'</span>'+
+  '<span class="st-pts">'+(st.points||0)+' نقطة</span></div>';
 }
 function standingsTable(code,name){
  var d=STANDINGS_CACHE[code];

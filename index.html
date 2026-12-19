@@ -457,7 +457,7 @@ function loadLiveScores(){
  Promise.all(jobs).then(function(all){
   var list=[].concat.apply([],all);
   if(list.length){
-   list.sort(function(a,b){return (b.live-a.live)||(a.done-b.done);});
+   var prio={'eng.1':1,'esp.1':2,'ita.1':3,'ger.1':4,'fra.1':5,'ksa.1':6};list=list.filter(function(m){return !m.done;});list.sort(function(a,b){return ((prio[a.leagueCode]||99)-(prio[b.leagueCode]||99))||(b.live-a.live);});
    MATCHES=list.slice(0,120);MATCHES.forEach(function(m){var k=m.home+' × '+m.away;if(!ROOMS[k])ROOMS[k]=[];});if(!currentRoom&&MATCHES.length)currentRoom=MATCHES[0].home+' × '+MATCHES[0].away;
    awardPredictions();renderMatches();renderPredict();renderRooms();renderCommentators();fillFavTeams();syncProfile();
    var live=MATCHES.filter(function(m){return m.live;}).length;

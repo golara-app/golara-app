@@ -99,7 +99,7 @@ section{display:none}section.on{display:block}
 <div class="stat"><div class="v" id="squadCount">0/11</div><div class="l">لاعبو فريقي</div></div>
 <div class="stat"><div class="v" id="rankNow">—</div><div class="l">مركزي في الجدول</div></div></div></div>
 <div class="chips" id="fantasyChips"></div><div class="card" id="leagueBattle"></div><h3 class="sec">⚽ تشكيلتي</h3><div class="pitch" id="pitch"></div>
-<h3 class="sec">اختر نجومك (اضغط للإضافة أو الإزالة)</h3><div id="fantasyList"></div>
+<h3 class="sec">اختر نجومك (اضغط للإضافة أو الإزالة)</h3><input id="fantasySearch" placeholder="🔎 ابحث باسم اللاعب أو الفريق" oninput="renderFantasy()" style="width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);margin-bottom:10px"><div id="fantasyList"></div>
 <button class="big-btn gold-btn" onclick="joinTournament()">انضم لكأس الأسبوع — 0.5 Pi</button><p class="note" id="fantasyMsg"></p></section>
 
 <section id="commentators"><div class="hero"><h2>🎙️ صوت المشجع</h2><p>اختر معلقك المفضل، قيّمه وادعمه بـKICK. كل ما ارتفع قيّم الأداءه زاد دخله وفرصته يعلّق من جديد</p></div>
@@ -208,7 +208,7 @@ function matchCard(m,clickable){
  (clickable?'<div class="note">اضغط للتفاصيل والأحداث والهتاف 🎙️</div>':'')+'</div>';
 }
 function renderMatches(){
- var leagues=['الكل'];MATCHES.forEach(function(m){if(leagues.indexOf(m.league)<0)leagues.push(m.league);});
+ var leagues=['الكل'].concat(ESPN_LEAGUES.map(function(l){return l[1];}));
  document.getElementById('leagueChips').innerHTML=leagues.map(function(l){
   return '<button class="'+(l===leagueFilter?'on':'')+'" onclick="setLeague(\''+jsq(l)+'\')">'+l+'</button>';}).join('');
  var list=MATCHES.filter(function(m){return leagueFilter==='الكل'||m.league===leagueFilter;});
@@ -311,7 +311,7 @@ function renderFantasy(){
   var cells='';for(var k=0;k<r[1];k++){var p=byPos[r[0]][k];
    cells+='<div class="fp'+(p?'':' empty')+'"><div class="shirt">'+(p?'👕':'➕')+'</div>'+(p?esc(p.name.split(' ')[0]):r[0])+'</div>';}
   return '<div class="frow">'+cells+'</div>';}).join('');
- document.getElementById('fantasyList').innerHTML=PLAYERS.filter(function(p){return p.team.indexOf(fantasyLeague)>=0;}).map(function(p){
+ var fq=(document.getElementById('fantasySearch')||{}).value||'';document.getElementById('fantasyList').innerHTML=PLAYERS.filter(function(p){return p.team.indexOf(fantasyLeague)>=0&&(!fq||p.name.toLowerCase().indexOf(fq.toLowerCase())>=0||p.team.toLowerCase().indexOf(fq.toLowerCase())>=0);}).map(function(p){
   var inSquad=squad.indexOf(p.name)>=0;
   return '<div class="card player"><div><b>'+esc(p.name)+'</b><div class="meta">'+esc(p.team)+' · '+esc(p.pos)+' · '+p.pts+' هدف'+(p.goals!==undefined?' · ⚽ '+p.goals+' · 🎯 '+p.assists:'')+'</div></div>'+
   '<div style="text-align:center"><div class="price">'+p.price.toFixed(1)+'M</div>'+
@@ -425,7 +425,7 @@ function tab(btn,id){
  window.scrollTo(0,0);
 }
 /* نتائج مباشرة حقيقية مجانية من ESPN بدون مفتاح، تحديث كل دقيقة */
-var ESPN_LEAGUES=[['ksa.1','الدوري السعودي'],['eng.1','الدوري الإنجليزي'],['esp.1','الدوري الإسباني'],['ita.1','الدوري الإيطالي'],['ger.1','الدوري الألماني'],['fra.1','الدوري الفرنسي'],['uefa.champions','دوري أبطال أوروبا']];
+var ESPN_LEAGUES=[['ksa.1','الدوري السعودي'],['eng.1','الدوري الإنجليزي'],['esp.1','الدوري الإسباني'],['ita.1','الدوري الإيطالي'],['ger.1','الدوري الألماني'],['fra.1','الدوري الفرنسي'],['uefa.champions','دوري أبطال أوروبا'],['uefa.europa','الدوري الأوروبي'],['afc.champions','أبطال آسيا'],['caf.champions','أبطال أفريقيا'],['ned.1','الدوري الهولندي'],['por.1','الدوري البرتغالي'],['tur.1','الدوري التركي'],['sco.1','الدوري الاسكتلندي'],['bel.1','الدوري البلجيكي'],['eng.2','تشامبيونشيب إنجلترا'],['usa.1','الدوري الأمريكي'],['mex.1','الدوري المكسيكي'],['bra.1','الدوري البرازيلي'],['arg.1','الدوري الأرجنتيني']];
 var TEAM_AR={'Al-Hilal':'الهلال','Al-Nassr':'النصر','Al-Ahli':'الأهلي','Al-Ittihad':'الاتحاد','Al-Shabab':'الشباب','Al-Qadsiah':'القادسية','Al-Riyadh':'الرياض','Al-Ettifaq':'الاتفاق','Al-Taawoun':'التعاون','Al-Fateh':'الفتح','Liverpool':'ليفربول','Manchester City':'مانشستر سيتي','Arsenal':'أرسنال','Real Madrid':'ريال مدريد','Barcelona':'برشلونة'};
 function arTeam(n){return TEAM_AR[n]||n;}
 function loadLiveScores(){
@@ -452,7 +452,7 @@ function loadLiveScores(){
   var list=[].concat.apply([],all);
   if(list.length){
    list.sort(function(a,b){return (b.live-a.live)||(a.done-b.done);});
-   MATCHES=list.slice(0,40);MATCHES.forEach(function(m){var k=m.home+' × '+m.away;if(!ROOMS[k])ROOMS[k]=[];});if(!currentRoom&&MATCHES.length)currentRoom=MATCHES[0].home+' × '+MATCHES[0].away;
+   MATCHES=list.slice(0,120);MATCHES.forEach(function(m){var k=m.home+' × '+m.away;if(!ROOMS[k])ROOMS[k]=[];});if(!currentRoom&&MATCHES.length)currentRoom=MATCHES[0].home+' × '+MATCHES[0].away;
    awardPredictions();renderMatches();renderPredict();renderRooms();renderCommentators();fillFavTeams();syncProfile();
    var live=MATCHES.filter(function(m){return m.live;}).length;
    if(!window._liveToast){window._liveToast=1;toast(live?('🔴 '+live+' مباراة مباشرة الآن — نتائج حقيقية'):'⚽ حدّثنا الملعب بنتائج ومواعيد حقيقية');}
@@ -474,33 +474,28 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 var FANTASY_LEAGUES=[['ksa.1','السعودي'],['eng.1','الإنجليزي'],['esp.1','الإسباني'],['ita.1','الإيطالي'],['ger.1','الألماني'],['fra.1','الفرنسي']];
 var POS_AR={'Goalkeeper':'حارس','Defender':'دفاع','Midfielder':'وسط','Forward':'هجوم'};
 function statVal(a,cat,name){try{var cats=a.statistics.splits.categories;for(var i=0;i<cats.length;i++){if(cats[i].name===cat){for(var j=0;j<cats[i].stats.length;j++){if(cats[i].stats[j].name===name)return cats[i].stats[j].value||0;}}}}catch(e){}return 0;}
-var FANTASY_TEAMS=[
- ['ksa.1','السعودي',[[929,'الهلال'],[817,'النصر'],[8346,'الأهلي']]],
- ['eng.1','الإنجليزي',[[359,'Arsenal'],[363,'Chelsea'],[362,'Aston Villa']]],
- ['esp.1','الإسباني',[[83,'Barcelona'],[1068,'Atlético Madrid'],[93,'Athletic Club']]],
- ['ita.1','الإيطالي',[[103,'AC Milan'],[104,'AS Roma'],[105,'Atalanta']]],
- ['ger.1','الألماني',[[132,'Bayern Munich'],[124,'Borussia Dortmund'],[131,'Bayer Leverkusen']]],
- ['fra.1','الفرنسي',[[174,'AS Monaco'],[175,'Lens'],[166,'Lille']]]];
 function loadFantasy(){
  PLAYERS=[];
- var chain=Promise.resolve();
- FANTASY_TEAMS.forEach(function(lg){
-  chain=chain.then(function(){
-   return Promise.all(lg[2].map(function(t){
-    return fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+lg[0]+'/teams/'+t[0]+'/roster?season='+new Date().getFullYear())
-     .then(function(r){return r.json();})
-     .then(function(rd){return (rd.athletes||[]).map(function(a){
-       var goals=statVal(a,'offensive','totalGoals'),assists=statVal(a,'offensive','goalAssists'),apps=statVal(a,'general','appearances'),yc=statVal(a,'general','yellowCards'),rc=statVal(a,'general','redCards'),saves=statVal(a,'goalKeeping','saves');
-       var pts=Math.round(goals*4+assists*3+apps*2+saves/3-yc-rc*3);
-       return {name:a.displayName,team:t[1]+' · '+lg[1],pos:POS_AR[(a.position||{}).displayName]||'وسط',price:Math.min(14,Math.max(4,Math.round((4+pts/14)*2)/2)),pts:pts,goals:goals,assists:assists,apps:apps};
-     });}).catch(function(){return [];});
-   })).then(function(all){
-     var top=[].concat.apply([],all).filter(function(x){return x.apps>0;}).sort(function(a,b){return b.pts-a.pts;}).slice(0,8);
+ FANTASY_LEAGUES.forEach(function(lg){
+  fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+lg[0]+'/teams')
+   .then(function(r){return r.json();})
+   .then(function(d){
+    var teams=[];
+    try{teams=d.sports[0].leagues[0].teams.map(function(t){return t.team;});}catch(e){}
+    return Promise.all(teams.map(function(t){
+     return fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+lg[0]+'/teams/'+t.id+'/roster?season='+new Date().getFullYear())
+      .then(function(r){return r.json();})
+      .then(function(rd){return (rd.athletes||[]).map(function(a){
+        var goals=statVal(a,'offensive','totalGoals'),assists=statVal(a,'offensive','goalAssists'),apps=statVal(a,'general','appearances'),yc=statVal(a,'general','yellowCards'),rc=statVal(a,'general','redCards'),saves=statVal(a,'goalKeeping','saves');
+        var pts=Math.round(goals*4+assists*3+apps*2+saves/3-yc-rc*3);
+        return {name:a.displayName,team:(t.shortDisplayName||t.displayName)+' · '+lg[1],pos:POS_AR[(a.position||{}).displayName]||'وسط',price:Math.min(14,Math.max(4,Math.round((4+pts/14)*2)/2)),pts:pts,goals:goals,assists:assists,apps:apps};
+      });}).catch(function(){return [];});
+    }));
+   }).then(function(all){
+     var top=[].concat.apply([],all).filter(function(x){return x.apps>0;}).sort(function(a,b){return b.pts-a.pts;}).slice(0,80);
      PLAYERS=PLAYERS.concat(top);renderFantasy();
-   });
-  });
+   }).catch(function(){});
  });
- chain.then(function(){if(PLAYERS.length)toast('🏆 فانتازي حقيقية من الدوريات الخمس والسعودي: '+PLAYERS.length+' لاعباً');});
 }
 loadFantasy();
 /* جدول ترتيب حقيقي للدوري السعودي */

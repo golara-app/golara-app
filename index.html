@@ -294,8 +294,14 @@ nav button{flex:1 0 62px;min-width:62px}
 <p class="meta" style="white-space:normal">تنبيهات أهداف فورية، إحصائيات أعمق، غرف نقاش خاصة، وشارة مشجع مميز.</p>
 <button class="big-btn gold-btn" onclick="piPay(1,'GOLARA Premium - 1 month')">اشترك وادفع بـPi 🪙</button><p class="note" id="payMsg"></p></div>
 <div class="card"><b>⚙️ خطة اللعب</b>
-<div class="set-row"><span>تنبيهات الأهداف</span><label class="switch"><input type="checkbox" id="setGoalNotif" checked onchange="saveSetting('goal-notif',this.checked);toast(this.checked?'فعّلنا تنبيهات الأهداف ⚽':'أوقفنا تنبيهات الأهداف')"><i></i></label></div>
-<div class="set-row"><span>تنبيهات قبل الملعب</span><label class="switch"><input type="checkbox" id="setMatchNotif" checked onchange="saveSetting('match-notif',this.checked);toast(this.checked?'فعّلنا تنبيهات الملعب 🔔':'أوقفنا تنبيهات الملعب')"><i></i></label></div>
+<div class="set-row"><span>تنبيهات الأهداف</span><label class="switch"><input type="checkbox" id="setGoalNotif" checked onchange="setNotifPref('goal',this.checked);toast(this.checked?'فعّلنا تنبيهات الأهداف ⚽':'أوقفنا تنبيهات الأهداف')"><i></i></label></div>
+<div class="set-row"><span>تنبيهات بداية ونهاية المباراة</span><label class="switch"><input type="checkbox" id="setMatchNotif" checked onchange="setNotifPref('match',this.checked);toast(this.checked?'فعّلنا تنبيهات الملعب 🔔':'أوقفنا تنبيهات الملعب')"><i></i></label></div>
+<div class="set-row"><span>🔔 إشعارات الجهاز</span><button type="button" class="big-btn" style="width:auto;margin:0;padding:8px 16px" onclick="enableGolaraNotifications()">فعّل الإشعارات</button></div>
+<div class="set-row"><span>حالة الإشعارات</span><span class="meta" id="notifState">—</span></div>
+<div class="set-row"><span>تنبيهات الأخبار الجديدة</span><label class="switch"><input type="checkbox" id="setNewsNotif" checked onchange="setNotifPref('news',this.checked)"><i></i></label></div>
+<div class="set-row"><span>تنبيهات فريق قلبي</span><label class="switch"><input type="checkbox" id="setFavNotif" checked onchange="setNotifPref('fav',this.checked)"><i></i></label></div>
+<div class="set-row"><span>تجربة إشعار</span><button type="button" class="big-btn" style="width:auto;margin:0;padding:8px 16px" onclick="testGolaraNotification()">🔔 جرّب</button></div>
+<p class="note" style="white-space:normal">على الويب تصل الإشعارات أثناء فتح التطبيق أو تثبيته؛ الإشعارات والمتصفح مقفل تماماً تحتاج خادم Push. في تطبيق أندرويد GOLARA يفحص بالخلفية دورياً ويشعرك حتى وهو مقفل.</p>
 <div class="set-row"><span>اللغة</span><select id="setLang" style="width:auto;margin:0;padding:8px 12px" onchange="setLanguage(this.value)"><option value="ar">العربية</option><option value="en">English</option><option value="ur">اردو</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option></select></div>
 <div class="set-row"><span>المظهر</span><div class="theme-seg" role="group" aria-label="المظهر"><button type="button" data-theme-mode="dark" onclick="setTheme('dark')">🌙 داكن</button><button type="button" data-theme-mode="light" onclick="setTheme('light')">☀️ فاتح</button><button type="button" data-theme-mode="auto" onclick="setTheme('auto')">🔄 تلقائي</button></div></div>
 <div class="set-row"><span>🔊 أصوات GOLARA</span><label class="switch"><input type="checkbox" id="setSound" checked onchange="setSoundEnabled(this.checked)"><i></i></label></div>
@@ -1048,7 +1054,7 @@ function withdrawGoal(){
 }
 function saveSetting(k,v){localStorage.setItem('twelve-set-'+k,typeof v==='boolean'?(v?'1':'0'):v);}
 function restoreSettings(){var g=localStorage.getItem('twelve-set-goal-notif');if(g!==null)document.getElementById('setGoalNotif').checked=g==='1';var m=localStorage.getItem('twelve-set-match-notif');if(m!==null)document.getElementById('setMatchNotif').checked=m==='1';var l=localStorage.getItem('golara-lang');if(l){document.getElementById('setLang').value=l;var ls=document.getElementById('langSelect');if(ls)ls.value=l;}}
-function saveFav(v){playSound('success',0.6);localStorage.setItem('twelve-fav',v);toast('فريقك المفضل: '+v+' ❤️ سننبهك بمبارياته أولاً');}
+function saveFav(v){playSound('success',0.6);localStorage.setItem('twelve-fav',v);try{if(window.syncNotifPrefsToAndroid)syncNotifPrefsToAndroid();}catch(e){}toast('فريقك المفضل: '+v+' ❤️ سننبهك بمبارياته أولاً');}
 function tab(btn,id){
  Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.className='';});btn.className='on';
  ['matches','news','predict','fantasy','commentators','room','profile','matchPage'].forEach(function(s){var el=document.getElementById(s);if(el)el.className=s===id?'on':'';});clearInterval(_centreTimer);
@@ -1695,7 +1701,7 @@ function processNewsResult(v,lang,filter,allowAlert){
   var now=Date.now();fresh.forEach(function(a){_newsNewIds[newsItemId(a)]=now;});
   renderNewsItems(v,lang,true);
   if(newsIsOpen())clearNewsUnread();
-  else{_newsUnread+=fresh.length;updateNewsBadge();if(allowAlert){showNewsAlert(fresh[0],lang);playSound('news');}}
+  else{_newsUnread+=fresh.length;updateNewsBadge();if(allowAlert){showNewsAlert(fresh[0],lang);playSound('news');try{if(window.golaraNotifyNews)golaraNotifyNews(fresh[0]);}catch(e){}}}
  }else if(baseline||sig!==_newsSignature[key]||Object.keys(_newsNewIds).some(function(id){return Date.now()-_newsNewIds[id]>600000;})){
   renderNewsItems(v,lang,true);
  }else if(newsIsOpen()){
@@ -1817,6 +1823,7 @@ function loadLiveScores(){
   else if(m.done&&o.live)playSound('whistleEnd');
   else if(m.live&&/half/i.test(m.detail||'')&&!/half/i.test(o.detail||''))playSound('whistleFoul',0.85);
   else if(m.live&&o.live&&/half/i.test(o.detail||'')&&!/half/i.test(m.detail||'')){playSound('whistleStart',0.8);setTimeout(function(){playSound('ballKick',0.7);},1600);}});}catch(e){}})();
+   try{if(window.golaraCheckMatchNotifs)golaraCheckMatchNotifs(MATCHES,list);}catch(e){}
    MATCHES=list.slice(0,400);var _oldRooms=ROOMS;ROOMS={};MATCHES.forEach(function(m){var k=m.home+' × '+m.away;ROOMS[k]=_oldRooms[k]||[];});if((!currentRoom||!ROOMS[currentRoom])&&MATCHES.length)currentRoom=MATCHES[0].home+' × '+MATCHES[0].away;
    awardPredictions();renderMatches();renderPredict();renderRooms();renderCommentators();fillFavTeams();syncProfile();
    if(typeof fetchStandings==='function'){var _codes={};MATCHES.forEach(function(m){_codes[m.leagueCode]=1;});Promise.all(Object.keys(_codes).map(function(c){return fetchStandings(c);})).then(function(){if(leagueFilter===HOME_FILTER)renderMatches();});}
@@ -2365,5 +2372,102 @@ es:{'🤖 VAR':'🤖 Asistente GOLARA','مباريات اليوم':'Partidos de 
 fr:{'🤖 VAR':'🤖 Assistant GOLARA','مباريات اليوم':'Matchs du jour','المباريات المباشرة الآن':'Matchs en direct','ترتيب الدوري السعودي':'Classement saoudien','أفضل لاعبي الفانتازي':'Meilleurs joueurs fantasy','اقترح كابتن':'Suggère un capitaine','آخر الأخبار':'Dernières actualités','كيف ألعب الفانتازي؟':'Comment jouer au fantasy ?','ما هي KICK؟':"Qu'est-ce que KICK ?",'هداف الدوري السعودي':'Buteur saoudien','أفضل تشكيلة 4-3-3':'Meilleur onze 4-3-3','إرسال':'Envoyer','اسألني عن المباريات والفانتازي وKICK…':'Demande-moi les matchs, le fantasy et KICK…'},
 pt:{'🤖 VAR':'🤖 Assistente GOLARA','مباريات اليوم':'Jogos de hoje','المباريات المباشرة الآن':'Jogos ao vivo','ترتيب الدوري السعودي':'Classificação saudita','أفضل لاعبي الفانتازي':'Melhores do fantasy','اقترح كابتن':'Sugira um capitão','آخر الأخبار':'Últimas notícias','كيف ألعب الفانتازي؟':'Como jogo o fantasy?','ما هي KICK؟':'O que é KICK?','هداف الدوري السعودي':'Artilheiro saudita','أفضل تشكيلة 4-3-3':'Melhor onze 4-3-3','إرسال':'Enviar','اسألني عن المباريات والفانتازي وKICK…':'Pergunte sobre jogos, fantasy e KICK…'}};
 if(window.I18N_DICT)Object.keys(_AI_I18N).forEach(function(k){I18N_DICT[k]=Object.assign(I18N_DICT[k]||{},_AI_I18N[k]);});
+</script>
+
+<script>
+/* ===== إشعارات GOLARA: هدف/بداية/نهاية/خبر/فريق مفضل — ويب أثناء العمل + جسر أندرويد ===== */
+var _notifPrefs=(function(){var d={enabled:true,goal:true,match:true,news:true,fav:true};
+ try{var v=JSON.parse(localStorage.getItem('golara-notif-prefs')||'null');if(v)for(var k in d)if(typeof v[k]==='boolean')d[k]=v[k];}catch(e){}
+ var g=localStorage.getItem('twelve-set-goal-notif');if(g!==null)d.goal=g==='1';
+ var m=localStorage.getItem('twelve-set-match-notif');if(m!==null)d.match=m==='1';
+ return d;})();
+function _notifSave(){try{localStorage.setItem('golara-notif-prefs',JSON.stringify(_notifPrefs));
+ localStorage.setItem('twelve-set-goal-notif',_notifPrefs.goal?'1':'0');
+ localStorage.setItem('twelve-set-match-notif',_notifPrefs.match?'1':'0');}catch(e){}
+ syncNotifPrefsToAndroid();syncNotifUI();}
+function syncNotifPrefsToAndroid(){try{if(window.GolaraAndroid&&GolaraAndroid.setPrefs){
+ var o={enabled:_notifPrefs.enabled,goal:_notifPrefs.goal,match:_notifPrefs.match,news:_notifPrefs.news,fav:_notifPrefs.fav,favTeam:localStorage.getItem('twelve-fav')||''};
+ GolaraAndroid.setPrefs(JSON.stringify(o));}}catch(e){}}
+window.syncNotifPrefsToAndroid=syncNotifPrefsToAndroid;
+function notifPermissionState(){
+ try{if(window.GolaraAndroid&&GolaraAndroid.permissionState)return GolaraAndroid.permissionState();}catch(e){}
+ if(!('Notification' in window))return 'unsupported';
+ return Notification.permission;}
+function syncNotifUI(){
+ var map={setGoalNotif:'goal',setMatchNotif:'match',setNewsNotif:'news',setFavNotif:'fav'};
+ for(var id in map){var el=document.getElementById(id);if(el)el.checked=!!_notifPrefs[map[id]];}
+ var st=document.getElementById('notifState');if(!st)return;
+ var ps=notifPermissionState();
+ st.textContent=!_notifPrefs.enabled?'موقوفة من الإعدادات':ps==='granted'?'✅ مفعّلة':ps==='denied'?'⛔ محجوبة من إعدادات الجهاز/المتصفح':ps==='unsupported'?'غير مدعومة في هذا المتصفح':'بانتظار إذنك — اضغط فعّل الإشعارات';}
+function setNotifPref(k,v){_notifPrefs[k]=!!v;_notifPrefs.enabled=true;_notifSave();
+ toast(v?'فعّلنا التنبيه 🔔':'أوقفنا التنبيه');}
+window.setNotifPref=setNotifPref;
+function enableGolaraNotifications(){
+ _notifPrefs.enabled=true;_notifSave();
+ try{if(window.GolaraAndroid&&GolaraAndroid.requestPermission){GolaraAndroid.requestPermission();
+   setTimeout(syncNotifUI,800);toast('وافق على إذن الإشعارات 🔔');return;}}catch(e){}
+ if(!('Notification' in window)){toast('هذا المتصفح لا يدعم الإشعارات — جرّب تطبيق أندرويد');syncNotifUI();return;}
+ Notification.requestPermission().then(function(p){syncNotifUI();
+  if(p==='granted'){toast('✅ الإشعارات مفعّلة');golaraNotify('🔔 إشعارات GOLARA مفعّلة','سنخبرك بالأهداف والأخبار ومباريات فريقك','golara-enabled','success');}
+  else toast('الإشعارات محجوبة — فعّلها من إعدادات المتصفح');}).catch(function(){syncNotifUI();});}
+window.enableGolaraNotifications=enableGolaraNotifications;
+function testGolaraNotification(){golaraNotify('⚽ إشعار تجريبي من GOLARA','هكذا سيصلك كل جديد: هدف، خبر، ومباراة فريقك','golara-test-'+Date.now(),'news',true);}
+window.testGolaraNotification=testGolaraNotification;
+var _notifSent=(function(){try{return JSON.parse(localStorage.getItem('golara-notif-sent')||'{}')||{};}catch(e){return{};}})();
+function _notifDedupe(tag){
+ var now=Date.now();
+ for(var k in _notifSent)if(now-_notifSent[k]>7*864e5)delete _notifSent[k];
+ if(_notifSent[tag])return true;
+ _notifSent[tag]=now;
+ var keys=Object.keys(_notifSent);
+ if(keys.length>400){keys.sort(function(a,b){return _notifSent[a]-_notifSent[b];});
+  keys.slice(0,keys.length-400).forEach(function(k){delete _notifSent[k];});}
+ try{localStorage.setItem('golara-notif-sent',JSON.stringify(_notifSent));}catch(e){}
+ return false;}
+function golaraNotify(title,body,tag,sound,force){
+ if(!_notifPrefs.enabled&&!force)return false;
+ if(tag&&_notifDedupe(tag))return false;
+ if(sound&&typeof playSound==='function')playSound(sound);
+ try{if(window.GolaraAndroid&&GolaraAndroid.notify){GolaraAndroid.notify(title,body,tag||'');return true;}}catch(e){}
+ if(!('Notification' in window)||Notification.permission!=='granted')return false;
+ var opts={body:body,tag:tag||undefined,icon:'icon-192.png',badge:'icon-192.png',lang:window.currentLang||'ar',dir:'rtl'};
+ try{
+  if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+   navigator.serviceWorker.ready.then(function(r){return r.showNotification(title,opts);})
+    .catch(function(){try{new Notification(title,opts);}catch(e){}});
+  }else new Notification(title,opts);
+  return true;
+ }catch(e){return false;}}
+window.golaraNotify=golaraNotify;
+function golaraCheckMatchNotifs(oldList,newList){
+ if(!oldList||!oldList.length||!newList)return;
+ var old={};oldList.forEach(function(m){old[m.id]=m;});
+ var fav=localStorage.getItem('twelve-fav')||'';
+ newList.forEach(function(m){
+  var o=old[m.id],isFav=!!(fav&&(m.home===fav||m.away===fav));
+  var name=m.home+' × '+m.away,score=m.hs+' - '+m.as;
+  if(o){
+   if(m.live&&(Number(m.hs)+Number(m.as))>(Number(o.hs)+Number(o.as))&&(_notifPrefs.goal||(isFav&&_notifPrefs.fav)))
+    golaraNotify('⚽ هدف! '+name,score+(m.min?' · '+m.min:''),'goal-'+m.id+'-'+m.hs+'-'+m.as,'goal');
+   else if(m.live&&!o.live&&!o.done&&(_notifPrefs.match||(isFav&&_notifPrefs.fav)))
+    golaraNotify('🏁 بدأت المباراة',name+' · '+m.league,'start-'+m.id,'whistleStart');
+   else if(m.done&&o.live&&(_notifPrefs.match||(isFav&&_notifPrefs.fav)))
+    golaraNotify('🏆 انتهت المباراة',name+' · '+score,'end-'+m.id,'whistleEnd');
+  }
+  if(isFav&&_notifPrefs.fav&&!m.live&&!m.done&&m.ts){
+   var mins=(m.ts-Date.now())/60000;
+   if(mins>0&&mins<=15)
+    golaraNotify('❤️ مباراة فريقك قريباً',name+' · '+m.time,'fav-soon-'+m.id,'news');
+  }
+ });}
+window.golaraCheckMatchNotifs=golaraCheckMatchNotifs;
+function golaraNotifyNews(item){
+ if(!item||!_notifPrefs.news)return;
+ if(typeof newsIsOpen==='function'&&newsIsOpen()&&!document.hidden)return;
+ var id=(item.href||item.headline||'').slice(0,180);
+ golaraNotify('📰 خبر جديد',item.headline||'','news-'+id,null);}
+window.golaraNotifyNews=golaraNotifyNews;
+document.addEventListener('DOMContentLoaded',function(){syncNotifUI();syncNotifPrefsToAndroid();});
+syncNotifUI();syncNotifPrefsToAndroid();
 </script>
 </body></html>

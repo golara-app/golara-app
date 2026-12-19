@@ -2,6 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b18"><title>GOLARA — علّق، توقّع، واكسب</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com https://site.api.espn.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com wss://*.firebaseio.com">
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <style>
 :root{--bg:#0a0f22;--card:#121a36;--card2:#182242;--line:#26315e;--txt:#f4f7ff;--mut:#a7b2d4;--grn:#22c55e;--gold:#f5b301;--pi:#8b5cf6;--red:#ef4444}
@@ -569,19 +570,25 @@ function loadBattle(){
 }
 loadBattle();setInterval(loadBattle,60000);setInterval(loadFantasy,300000);
 function fillFavTeams(){var sel=document.getElementById('favTeam');if(!sel)return;var teams=[];MATCHES.forEach(function(m){[m.home,m.away].forEach(function(t){if(teams.indexOf(t)<0)teams.push(t);});});if(!teams.length)return;var cur=localStorage.getItem('twelve-fav');sel.innerHTML=teams.map(function(t){return '<option>'+esc(t)+'</option>';}).join('');if(cur)sel.value=cur;}
-var piReady=false, piUser=null;
+var piReady=false, piUser=null, piSessionToken=null;
 var inPiBrowser=/PiBrowser/i.test(navigator.userAgent||'');
-try{if(window.Pi){Pi.init({version:'2.0',sandbox:true});piReady=inPiBrowser;}}catch(e){}
-function piLogin(){
+var piInitPromise=(async function(){try{if(window.Pi){await Pi.init({version:'2.0'});piReady=inPiBrowser;}}catch(e){}})();
+async function piLogin(){
+ await piInitPromise;
  if(!piReady){toast('افتح GOLARA داخل Pi Browser لدخول الملعب بحساب Pi 🪙');return;}
- Pi.authenticate(['username','payments'],function(){}).then(function(auth){
-  piUser=auth.user.username;
+ try{
+  var auth=await Pi.authenticate(['username'],function(){});
+  var res=await fetch('https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accessToken:auth.accessToken})});
+  if(!res.ok)throw new Error('pi auth exchange failed');
+  var data=await res.json();
+  piSessionToken=data.sessionToken;
+  piUser=data.user.username;
   document.getElementById('piUser').textContent='أهلاً يا ثاني عشر @'+piUser+' 1️⃣2️⃣';
   document.getElementById('piBtn').textContent='✅ متصل بـPi';
   document.getElementById('profileName').textContent='@'+piUser;
   document.getElementById('profileHandle').textContent='مشجع موثّق على Pi Network 🪙';
   closeSheets();toast('أهلاً بك في الملعب يا ثاني عشر @'+piUser+' 1️⃣2️⃣');
- }).catch(function(){toast('تعذر دخول الملعب، حاول مرة ثانية');});
+ }catch(e){toast('تعذر دخول الملعب، حاول مرة ثانية');}
 }
 function piPay(amount,memo){
  if(!piReady){toast('الدفع بـPi يشتغل داخل Pi Browser بعد تسجيل التطبيق في بوابة مطوري Pi 🪙');return;}

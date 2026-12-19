@@ -56,6 +56,9 @@ nav button.on{color:var(--grn)}
 .news-body p{color:var(--mut);font-size:13px;margin:6px 0;line-height:1.6}
 .news-meta{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:12px;margin-bottom:6px}
 .news-src{color:var(--gold);font-weight:800;font-size:12px}
+nav button{position:relative}.news-badge{position:absolute;top:0;inset-inline-end:calc(50% - 26px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:900;line-height:18px;text-align:center;display:none;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.news-new{display:inline-block;background:var(--grn);color:#04150a;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:900}
+#newsAlert{position:fixed;top:14px;inset-inline:14px;max-width:452px;margin:0 auto;z-index:95;display:none;background:var(--card);border:1.5px solid var(--grn);color:var(--txt);border-radius:16px;padding:12px 14px;font:inherit;font-weight:800;line-height:1.5;text-align:start;cursor:pointer;box-shadow:0 16px 38px rgba(0,0,0,.55)}
 section{display:none}section.on{display:block}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
 .stat{background:#0c1330;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
@@ -149,7 +152,7 @@ nav button{flex:1 0 62px;min-width:62px}
 .news-meta{flex-wrap:wrap}
 @media (max-width:420px){.st-row{grid-template-columns:30px minmax(0,1fr) auto;column-gap:7px;padding:8px 4px}.st-team{font-size:14px}.st-stats{font-size:11px}.st-pts{padding:4px 8px;font-size:11.5px}}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div><button id="newsAlert" type="button" onclick="openNewsAlert()" aria-live="polite"></button>
 <div class="app">
 <div class="top"><div class="brand"><img class="logo" src="logo.svg" alt="شعار GOLARA"><div><h1>GOLARA</h1><small>GOLARA ⚽ علّق، توقّع، واكسب</small></div></div>
 <div style="display:flex;gap:8px"><button class="icon-btn" onclick="openSheet('notifSheet')">🔔<span class="dot" id="notifDot"></span></button>
@@ -270,7 +273,7 @@ nav button{flex:1 0 62px;min-width:62px}
 </div></div>
 <nav><div class="nav-in">
 <button class="on" onclick="tab(this,'matches')"><span class="ic">⚽</span>الملعب</button>
-<button onclick="tab(this,'news')"><span class="ic">📰</span>الأخبار</button>
+<button id="newsNavBtn" onclick="tab(this,'news')"><span class="ic">📰</span>الأخبار<span class="news-badge" id="newsBadge"></span></button>
 <button onclick="tab(this,'predict')"><span class="ic">🎯</span>قراءة المباراة</button>
 <button onclick="tab(this,'fantasy')"><span class="ic">🏆</span>تشكيلتي</button>
 <button onclick="tab(this,'commentators')"><span class="ic">🎙️</span>أصوات الملعب</button>
@@ -361,7 +364,7 @@ function setLanguage(lang){
  try{if(typeof renderCommentators==='function')renderCommentators();}catch(e){}
  try{if(typeof renderRooms==='function')renderRooms();}catch(e){}
  try{if(typeof renderNotifs==='function')renderNotifs();}catch(e){}
- try{if(typeof loadNews==='function'&&(document.getElementById('news')||{}).className==='on')loadNews(true);}catch(e){}
+ try{if(typeof newsLanguageChanged==='function')newsLanguageChanged();else if(typeof loadNews==='function'&&(document.getElementById('news')||{}).className==='on')loadNews(true);}catch(e){}
  setTimeout(i18nApply,50);
 }
 window.setLanguage=setLanguage;window.currentLang=currentLang;
@@ -836,7 +839,7 @@ function saveFav(v){localStorage.setItem('twelve-fav',v);toast('فريقك ال�
 function tab(btn,id){
  Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.className='';});btn.className='on';
  ['matches','news','predict','fantasy','commentators','room','profile','matchPage'].forEach(function(s){var el=document.getElementById(s);if(el)el.className=s===id?'on':'';});clearInterval(_centreTimer);
- if(id==='news'){loadNews();clearInterval(_newsTimer);_newsTimer=setInterval(function(){loadNews();},60000);}else{clearInterval(_newsTimer);}
+ if(id==='news'){clearNewsUnread();loadNews();checkNewsAuto('open',false);}
  window.scrollTo(0,0);
 }
 
@@ -965,7 +968,7 @@ var NEWS_EN_NOTE={ur:'نوٹ: اردو خبریں دستیاب نہیں، خبر
  es:'Nota: noticias en inglés (ESPN)',fr:'Note : actualités en anglais (ESPN)',pt:'Nota: notícias em inglês (ESPN)'};
 function fetchNewsItems(lang,filter,force){
  var key=lang+'|'+filter,c=_newsCache[key];
- if(!force&&c&&Date.now()-c.t<300000)return Promise.resolve(c.v);
+ if(!force&&c&&Date.now()-c.t<(NEWS_GNEWS[lang]?110000:25000))return Promise.resolve(c.v);
  var job;
  if(lang==='ar')job=fetchArabicNews(filter).then(function(items){return {items:items,note:''};});
  else if(lang==='en')job=fetchEspnNews(filter).then(function(items){return {items:items,note:''};});
@@ -980,38 +983,116 @@ function fetchNewsItems(lang,filter,force){
  });
 }
 window.fetchNewsItems=fetchNewsItems;
-var _newsSeq=0;
-function loadNews(manual){
- var seq=++_newsSeq,reqFilter=newsFilter,reqLang=window.currentLang||'ar';
- renderNewsChips();
- var list=document.getElementById('newsList');
- if(manual||!_newsLoaded)list.innerHTML='<p class="note">جاري جلب آخر الأخبار...</p>';
- fetchNewsItems(reqLang,reqFilter,!!manual).then(function(v){
-  if(seq!==_newsSeq||reqFilter!==newsFilter||reqLang!==(window.currentLang||'ar'))return;
-  var items=v.items;
-  var upd=document.getElementById('newsUpdated');
-  var updLabel={ar:'آخر تحديث',en:'Last updated',ur:'آخری اپڈیٹ',es:'Última actualización',fr:'Dernière mise à jour',pt:'Última atualização'}[reqLang]||'آخر تحديث';
-  upd.textContent=updLabel+': '+new Date().toLocaleTimeString(reqLang==='ar'?'ar-SA':reqLang,{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Riyadh'});
-  if(!items.length){
-   var emptyMsg={ar:'لا أخبار عن هذا الدوري الآن — جرّب «الرئيسية» أو حدّث بعد قليل',en:'No news for this league right now — try Home or refresh shortly',ur:'اس لیگ کی خبریں ابھی نہیں — مرکزی صفحہ دیکھیں',es:'Sin noticias de esta liga ahora — prueba Inicio',fr:'Aucune actualité pour ce championnat — essaie Accueil',pt:'Sem notícias desta liga agora — tente Início'}[reqLang];
-   list.innerHTML='<div class="card" style="text-align:center"><p class="note">'+esc(emptyMsg)+'</p><button class="big-btn" onclick="loadNews(true)">🔁 إعادة المحاولة</button></div>';
-   return;
-  }
-  _newsLoaded=true;
-  list.innerHTML=(v.note?'<div class="card" style="text-align:center"><p class="note">'+esc(v.note)+'</p></div>':'')
-   +items.map(function(a){
+var _newsSeq=0,_newsSeen={},_newsLatest={},_newsNewIds={},_newsSignature={},_newsUnread=0,_newsPolling=false,_newsAlertTimer=null,_newsLastAlertAt=0;
+function newsKey(lang,filter){return lang+'|'+filter;}
+function newsItemId(a){return String((a&&a.href)||(((a&&a.headline)||'')+'|'+((a&&a.published)||'')+'|'+((a&&a.source)||''))).trim().toLowerCase();}
+function newsDetectNew(seen,items){return (items||[]).filter(function(a){return !seen[newsItemId(a)];});}
+window.newsDetectNew=newsDetectNew;
+function newsIsOpen(){var el=document.getElementById('news');return !!el&&el.className==='on';}
+function updateNewsBadge(){var b=document.getElementById('newsBadge');if(!b)return;b.textContent=_newsUnread>99?'99+':String(_newsUnread);b.style.display=_newsUnread>0?'block':'none';}
+function clearNewsUnread(){_newsUnread=0;updateNewsBadge();var a=document.getElementById('newsAlert');if(a)a.style.display='none';if(_newsAlertTimer){clearTimeout(_newsAlertTimer);_newsAlertTimer=null;}}
+function showNewsAlert(item,lang){
+ if(!item||newsIsOpen()||document.hidden)return;
+ var el=document.getElementById('newsAlert');if(!el)return;
+ var now=Date.now(),visible=el.style.display==='block';
+ if(!visible&&now-_newsLastAlertAt<60000)return; /* تنبيه واحد كحد أقصى كل دقيقة، والعدّاد يجمع الباقي */
+ var prefix={ar:'📰 خبر جديد: ',en:'📰 New story: ',ur:'📰 نئی خبر: ',es:'📰 Noticia nueva: ',fr:'📰 Nouvelle actualité : ',pt:'📰 Notícia nova: '}[lang]||'📰 خبر جديد: ';
+ el.textContent=prefix+item.headline+(_newsUnread>1?' (+'+_newsUnread+')':'');
+ el.style.display='block';_newsLastAlertAt=now;
+ if(_newsAlertTimer)clearTimeout(_newsAlertTimer);
+ _newsAlertTimer=setTimeout(function(){el.style.display='none';},8000);
+}
+function openNewsAlert(){var b=document.getElementById('newsNavBtn');if(b)tab(b,'news');}
+window.openNewsAlert=openNewsAlert;
+function setNewsUpdated(lang){
+ var upd=document.getElementById('newsUpdated');if(!upd)return;
+ var updLabel={ar:'آخر تحديث',en:'Last updated',ur:'آخری اپڈیٹ',es:'Última actualización',fr:'Dernière mise à jour',pt:'Última atualização'}[lang]||'آخر تحديث';
+ upd.textContent=updLabel+': '+new Date().toLocaleTimeString(lang==='ar'?'ar-SA':lang,{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Riyadh'});
+}
+function renderNewsItems(v,lang,preserveScroll){
+ var list=document.getElementById('newsList');if(!list)return;
+ var items=v.items||[],y=window.scrollY||0,oldH=list.offsetHeight||0,open=newsIsOpen();
+ setNewsUpdated(lang);
+ if(!items.length){
+  var emptyMsg={ar:'لا أخبار عن هذا الدوري الآن — جرّب «الرئيسية» أو حدّث بعد قليل',en:'No news for this league right now — try Home or refresh shortly',ur:'اس لیگ کی خبریں ابھی نہیں — مرکزی صفحہ دیکھیں',es:'Sin noticias de esta liga ahora — prueba Inicio',fr:'Aucune actualité pour ce championnat — essaie Accueil',pt:'Sem notícias desta liga agora — tente Início'}[lang];
+  list.innerHTML='<div class="card" style="text-align:center"><p class="note">'+esc(emptyMsg)+'</p><button class="big-btn" onclick="loadNews(true)">🔁 إعادة المحاولة</button></div>';
+  return;
+ }
+ _newsLoaded=true;
+ var newLabel={ar:'جديد',en:'New',ur:'نیا',es:'Nuevo',fr:'Nouveau',pt:'Novo'}[lang]||'جديد',now=Date.now();
+ Object.keys(_newsNewIds).forEach(function(id){if(now-_newsNewIds[id]>600000)delete _newsNewIds[id];});
+ list.innerHTML=(v.note?'<div class="card" style="text-align:center"><p class="note">'+esc(v.note)+'</p></div>':'')
+  +items.map(function(a){
+   var isNew=!!_newsNewIds[newsItemId(a)];
    return '<a class="card news-card" href="'+esc(a.href)+'" target="_blank" rel="noopener noreferrer">'
     +(a.img?'<img src="'+esc(a.img)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')
-    +'<div class="news-body"><div class="news-meta"><span>'+esc(a.league)+'</span><span>'+esc(newsRelTime(a.published))+'</span></div>'
+    +'<div class="news-body"><div class="news-meta"><span>'+esc(a.league)+(isNew?' <span class="news-new">'+esc(newLabel)+'</span>':'')+'</span><span>'+esc(newsRelTime(a.published))+'</span></div>'
     +'<b dir="auto" style="text-align:start">'+esc(a.headline)+'</b>'
     +(a.desc?'<p dir="auto" style="text-align:start">'+esc(a.desc)+'</p>':'')
     +'<span class="news-src">'+esc(a.source||'')+' · اقرأ الخبر كاملاً ↗</span></div></a>';
   }).join('');
+ if(preserveScroll&&open&&y>10)window.scrollTo(0,y+((list.offsetHeight||0)-oldH));
+}
+function processNewsResult(v,lang,filter,allowAlert){
+ var key=newsKey(lang,filter),items=(v&&v.items)||[],seen=_newsSeen[key],baseline=!seen;
+ if(baseline){seen={};_newsSeen[key]=seen;}
+ var fresh=baseline?[]:newsDetectNew(seen,items);
+ items.forEach(function(a){seen[newsItemId(a)]=1;});
+ if(Object.keys(seen).length>600){var keep={};items.forEach(function(a){keep[newsItemId(a)]=1;});_newsSeen[key]=keep;}
+ _newsLatest[key]=v;window._newsLatest=_newsLatest;
+ var sig=items.map(newsItemId).join('|')+'|'+(v.note||'');
+ if(fresh.length){
+  var now=Date.now();fresh.forEach(function(a){_newsNewIds[newsItemId(a)]=now;});
+  renderNewsItems(v,lang,true);
+  if(newsIsOpen())clearNewsUnread();
+  else{_newsUnread+=fresh.length;updateNewsBadge();if(allowAlert)showNewsAlert(fresh[0],lang);}
+ }else if(baseline||sig!==_newsSignature[key]||Object.keys(_newsNewIds).some(function(id){return Date.now()-_newsNewIds[id]>600000;})){
+  renderNewsItems(v,lang,true);
+ }else if(newsIsOpen()){
+  setNewsUpdated(lang);
+ }
+ _newsSignature[key]=sig;
+ return {baseline:baseline,fresh:fresh};
+}
+function loadNews(manual){
+ var seq=++_newsSeq,reqFilter=newsFilter,reqLang=window.currentLang||'ar';
+ renderNewsChips();
+ var list=document.getElementById('newsList');
+ if((manual||!_newsLoaded)&&newsIsOpen())list.innerHTML='<p class="note">جاري جلب آخر الأخبار...</p>';
+ return fetchNewsItems(reqLang,reqFilter,!!manual).then(function(v){
+  if(seq!==_newsSeq||reqFilter!==newsFilter||reqLang!==(window.currentLang||'ar'))return;
+  processNewsResult(v,reqLang,reqFilter,false);
  }).catch(function(){
-  if(seq!==_newsSeq)return;
+  if(seq!==_newsSeq||!newsIsOpen()||_newsLatest[newsKey(reqLang,reqFilter)])return;
   list.innerHTML='<div class="card" style="text-align:center"><p class="note">تعذر جلب الأخبار الآن — تحقق من اتصالك وحاول من جديد</p><button class="big-btn" onclick="loadNews(true)">🔁 إعادة المحاولة</button></div>';
  });
 }
+function checkNewsAuto(reason,allowAlert){
+ if(document.hidden||_newsPolling)return Promise.resolve(null);
+ var reqLang=window.currentLang||'ar',reqFilter=newsFilter;
+ _newsPolling=true;
+ return fetchNewsItems(reqLang,reqFilter,false).then(function(v){
+  _newsPolling=false;
+  if(reqLang!==(window.currentLang||'ar')||reqFilter!==newsFilter)return null;
+  return processNewsResult(v,reqLang,reqFilter,allowAlert!==false);
+ },function(){_newsPolling=false;return null;});
+}
+function newsLanguageChanged(){
+ clearNewsUnread();_newsNewIds={};renderNewsChips();
+ if(newsIsOpen())loadNews(true);else checkNewsAuto('language',false);
+}
+window.newsLanguageChanged=newsLanguageChanged;window.checkNewsAuto=checkNewsAuto;
+function startNewsAuto(){
+ if(_newsTimer)return;
+ updateNewsBadge();
+ checkNewsAuto('start',false);
+ _newsTimer=setInterval(function(){checkNewsAuto('poll',true);},30000);
+ document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible')checkNewsAuto('visible',true);
+ });
+ window.addEventListener('online',function(){checkNewsAuto('online',true);});
+}
+startNewsAuto();
 /* نتائج مباشرة حقيقية مجانية من ESPN بدون مفتاح، تحديث كل دقيقة */
 var ESPN_LEAGUES=[['ksa.1','الدوري السعودي'],['eng.1','الدوري الإنجليزي'],['esp.1','الدوري الإسباني'],['ita.1','الدوري الإيطالي'],['ger.1','الدوري الألماني'],['fra.1','الدوري الفرنسي'],['uefa.champions','دوري أبطال أوروبا'],['uefa.europa','الدوري الأوروبي'],['afc.champions','أبطال آسيا'],['caf.champions','أبطال أفريقيا'],['ned.1','الدوري الهولندي'],['por.1','الدوري البرتغالي'],['tur.1','الدوري التركي'],['sco.1','الدوري الاسكتلندي'],['bel.1','الدوري البلجيكي'],['eng.2','تشامبيونشيب إنجلترا'],['usa.1','الدوري الأمريكي'],['mex.1','الدوري المكسيكي'],['bra.1','الدوري البرازيلي'],['arg.1','الدوري الأرجنتيني']];
 var TEAM_AR={"Al Diriyah": "الدرعية", "Diriyah": "الدرعية", "Racing Santander": "راسينغ سانتاندير", "Racing": "راسينغ سانتاندير", "Deportivo": "ديبورتيفو لاكورونيا", "Málaga": "ملقة", "Malaga": "ملقة", "Frosinone": "فروزينوني", "SV Elversberg": "إلفرسبيرغ", "Elversberg": "إلفرسبيرغ", "Hamburg SV": "هامبورغ", "Hamburg": "هامبورغ", "SC Paderborn 07": "بادربورن", "Paderborn": "بادربورن", "Schalke 04": "شالكه", "Schalke": "شالكه", "Le Mans": "لو مان", "Troyes": "تروا", "Le Havre AC": "لوهافر", "Le Havre": "لوهافر", "Al-Hilal": "الهلال", "Al Hilal": "الهلال", "Al-Nassr": "النصر", "Al Nassr": "النصر", "Al-Ahli": "الأهلي", "Al Ahli": "الأهلي", "Al-Ittihad": "الاتحاد", "Al Ittihad": "الاتحاد", "Al-Shabab": "الشباب", "Al Shabab": "الشباب", "Al-Qadsiah": "القادسية", "Al Qadsiah": "القادسية", "Al-Riyadh": "الرياض", "Al Riyadh": "الرياض", "Al-Ettifaq": "الاتفاق", "Al Ettifaq": "الاتفاق", "Al-Taawoun": "التعاون", "Al Taawoun": "التعاون", "Al-Fateh": "الفتح", "Al Fateh": "الفتح", "Al-Khaleej": "الخليج", "Al Khaleej": "الخليج", "Al-Fayha": "الفيحاء", "Al Fayha": "الفيحاء", "Al-Okhdood": "الأخدود", "Al Okhdood": "الأخدود", "Al-Wehda": "الوحدة", "Al Wehda": "الوحدة", "Al-Raed": "الرائد", "Al Raed": "الرائد", "Al-Orobah": "العروبة", "Damac": "ضمك", "Al-Kholood": "الخلود", "Neom": "نيوم", "Al-Hazem": "الحزم", "Al-Najma": "النجمة", "Arsenal": "أرسنال", "Chelsea": "تشيلسي", "Liverpool": "ليفربول", "Manchester City": "مانشستر سيتي", "Man City": "مانشستر سيتي", "Manchester United": "مانشستر يونايتد", "Man United": "مانشستر يونايتد", "Tottenham Hotspur": "توتنهام", "Tottenham": "توتنهام", "Newcastle United": "نيوكاسل", "Aston Villa": "أستون فيلا", "Brighton & Hove Albion": "برايتون", "Brighton": "برايتون", "West Ham United": "وست هام", "Everton": "إيفرتون", "Leicester City": "ليستر سيتي", "Leeds United": "ليدز يونايتد", "Wolverhampton Wanderers": "ولفرهامبتون", "Wolves": "ولفرهامبتون", "Crystal Palace": "كريستال بالاس", "Fulham": "فولهام", "Brentford": "برينتفورد", "Nottingham Forest": "نوتنغهام فورست", "Bournemouth": "بورنموث", "AFC Bournemouth": "بورنموث", "Southampton": "ساوثهامبتون", "Ipswich Town": "إبسويتش تاون", "Sunderland": "سندرلاند", "Burnley": "بيرنلي", "Sheffield United": "شيفيلد يونايتد", "Norwich City": "نورويتش سيتي", "Watford": "واتفورد", "West Bromwich Albion": "وست بروميتش", "Middlesbrough": "ميدلزبره", "Coventry City": "كوفنتري سيتي", "Hull City": "هال سيتي", "Stoke City": "ستوك سيتي", "Swansea City": "سوانزي سيتي", "Cardiff City": "كارديف سيتي", "Birmingham City": "برمنغهام سيتي", "Blackburn Rovers": "بلاكبيرن", "Derby County": "ديربي كاونتي", "Millwall": "ميلوول", "Preston North End": "بريستون", "Queens Park Rangers": "كوينز بارك رينجرز", "Bristol City": "بريستول سيتي", "Sheffield Wednesday": "شيفيلد وينزداي", "Portsmouth": "بورتسموث", "Oxford United": "أكسفورد يونايتد", "Plymouth Argyle": "بليموث", "Luton Town": "لوتون تاون", "Wrexham": "ريكسهام", "Charlton Athletic": "تشارلتون", "Real Madrid": "ريال مدريد", "Barcelona": "برشلونة", "Atlético Madrid": "أتلتيكو مدريد", "Atletico Madrid": "أتلتيكو مدريد", "Sevilla": "إشبيلية", "Valencia": "فالنسيا", "Villarreal": "فياريال", "Real Sociedad": "ريال سوسيداد", "Athletic Club": "أتلتيك بيلباو", "Real Betis": "ريال بيتيس", "Getafe": "خيتافي", "Osasuna": "أوساسونا", "Celta Vigo": "سيلتا فيغو", "Mallorca": "مايوركا", "Girona": "جيرونا", "Rayo Vallecano": "رايو فايكانو", "Las Palmas": "لاس بالماس", "Alavés": "ألافيس", "Espanyol": "إسبانيول", "Leganés": "ليغانيس", "Valladolid": "بلد الوليد", "Real Valladolid": "بلد الوليد", "Levante": "ليفانتي", "Elche": "إلتشي", "Real Oviedo": "ريال أوفييدو", "Inter": "إنتر", "Inter Milan": "إنتر", "AC Milan": "ميلان", "Milan": "ميلان", "Juventus": "يوفنتوس", "Napoli": "نابولي", "Roma": "روما", "AS Roma": "روما", "Lazio": "لاتسيو", "Atalanta": "أتالانتا", "Fiorentina": "فيورنتينا", "Bologna": "بولونيا", "Torino": "تورينو", "Udinese": "أودينيزي", "Genoa": "جنوى", "Cagliari": "كالياري", "Lecce": "ليتشي", "Empoli": "إمبولي", "Verona": "فيرونا", "Hellas Verona": "فيرونا", "Monza": "مونزا", "Parma": "بارما", "Como": "كومو", "Venezia": "فينيتسيا", "Sassuolo": "ساسولو", "Pisa": "بيزا", "Cremonese": "كريمونيزي", "Bayern Munich": "بايرن ميونخ", "Borussia Dortmund": "بوروسيا دورتموند", "RB Leipzig": "لايبزيغ", "Bayer Leverkusen": "باير ليفركوزن", "VfB Stuttgart": "شتوتغارت", "Eintracht Frankfurt": "آينتراخت فرانكفورت", "Borussia Mönchengladbach": "بوروسيا مونشنغلادباخ", "VfL Wolfsburg": "فولفسبورغ", "SC Freiburg": "فرايبورغ", "TSG Hoffenheim": "هوفنهايم", "Werder Bremen": "فيردر بريمن", "FC Augsburg": "أوغسبورغ", "Mainz": "ماينز", "1. FSV Mainz 05": "ماينز", "Union Berlin": "يونيون برلين", "VfL Bochum": "بوخوم", "FC St. Pauli": "سانت باولي", "Holstein Kiel": "هولشتاين كيل", "FC Heidenheim": "هايدنهايم", "Hamburger SV": "هامبورغ", "1. FC Köln": "كولن", "FC Cologne": "كولن", "Paris Saint-Germain": "باريس سان جيرمان", "PSG": "باريس سان جيرمان", "Marseille": "مارسيليا", "Olympique Marseille": "مارسيليا", "Monaco": "موناكو", "AS Monaco": "موناكو", "Lille": "ليل", "Lyon": "ليون", "Olympique Lyon": "ليون", "Nice": "نيس", "Lens": "لانس", "Rennes": "رين", "Strasbourg": "ستراسبورغ", "Toulouse": "تولوز", "Nantes": "نانت", "Brest": "بريست", "Reims": "ريمس", "Montpellier": "مونبلييه", "Le Havre": "لوهافر", "Auxerre": "أوكسير", "Angers": "أنجيه", "Saint-Étienne": "سانت إتيان", "Metz": "ميتز", "Lorient": "لوريان", "Paris FC": "باريس إف سي", "Ajax": "أياكس", "PSV Eindhoven": "آيندهوفن", "PSV": "آيندهوفن", "Feyenoord": "فينورد", "AZ Alkmaar": "ألكمار", "FC Twente": "تفينتي", "FC Utrecht": "أوتريخت", "SC Heerenveen": "هيرنفين", "FC Groningen": "غرونينغن", "Sparta Rotterdam": "سبارتا روتردام", "NEC Nijmegen": "نيميغن", "Benfica": "بنفيكا", "Porto": "بورتو", "FC Porto": "بورتو", "Sporting CP": "سبورتينغ لشبونة", "Sporting Lisbon": "سبورتينغ لشبونة", "SC Braga": "براغا", "Vitória Guimarães": "فيتوريا غيمارايش", "Boavista": "بوافيستا", "Gil Vicente": "جيل فيسنتي", "Famalicão": "فاماليكاو", "Rio Ave": "ريو آفي", "Galatasaray": "غلطة سراي", "Fenerbahçe": "فنربخشة", "Fenerbahce": "فنربخشة", "Beşiktaş": "بشكتاش", "Besiktas": "بشكتاش", "Trabzonspor": "طرابزون سبور", "Başakşehir": "باشاكشهير", "Samsunspor": "سامسون سبور", "Konyaspor": "قونيا سبور", "Antalyaspor": "أنطاليا سبور", "Alanyaspor": "ألانيا سبور", "Rizespor": "ريزه سبور", "Kayserispor": "قيصري سبور", "Gaziantep FK": "غازي عنتاب", "Göztepe": "غوزتيبي", "Eyüpspor": "أيوب سبور", "Kasımpaşa": "قاسم باشا", "Sivasspor": "سيفاس سبور", "Celtic": "سلتيك", "Rangers": "رينجرز", "Heart of Midlothian": "هارتس", "Hearts": "هارتس", "Hibernian": "هيبرنيان", "Aberdeen": "أبردين", "Dundee United": "دندي يونايتد", "Kilmarnock": "كيلمارنوك", "Motherwell": "مذرويل", "St Mirren": "سانت ميرين", "Ross County": "روس كاونتي", "St Johnstone": "سانت جونستون", "Dundee": "دندي", "Livingston": "ليفينغستون", "Falkirk": "فالكيرك", "Club Brugge": "كلوب بروج", "Anderlecht": "أندرلخت", "Genk": "غينك", "KRC Genk": "غينك", "Union Saint-Gilloise": "يونيون سان جيلواز", "Royal Antwerp": "رويال أنتويرب", "Antwerp": "أنتويرب", "Gent": "غينت", "KAA Gent": "غينت", "Standard Liège": "ستاندار لييج", "Charleroi": "شارلروا", "Cercle Brugge": "سيركل بروج", "Mechelen": "ميشلين", "Westerlo": "فيسترلو", "OH Leuven": "لوفين", "Sint-Truiden": "سانت ترويدن", "Dender": "دندر", "Kortrijk": "كورتريك", "Inter Miami CF": "إنتر ميامي", "Inter Miami": "إنتر ميامي", "LA Galaxy": "لوس أنجلوس غالاكسي", "Los Angeles FC": "لوس أنجلوس إف سي", "LAFC": "لوس أنجلوس إف سي", "Seattle Sounders FC": "سياتل ساوندرز", "Atlanta United FC": "أتلانتا يونايتد", "New York City FC": "نيويورك سيتي", "New York Red Bulls": "نيويورك ريد بولز", "Columbus Crew": "كولومبوس كرو", "FC Cincinnati": "سينسيناتي", "Orlando City SC": "أورلاندو سيتي", "Austin FC": "أوستن", "Houston Dynamo FC": "هيوستن دينامو", "Portland Timbers": "بورتلاند تيمبرز", "Vancouver Whitecaps": "فانكوفر وايتكابس", "Toronto FC": "تورونتو", "CF Montréal": "مونتريال", "Chicago Fire FC": "شيكاغو فاير", "D.C. United": "دي سي يونايتد", "Nashville SC": "ناشفيل", "Charlotte FC": "شارلوت", "St. Louis City SC": "سانت لويس سيتي", "San Diego FC": "سان دييغو", "Real Salt Lake": "ريال سولت ليك", "Colorado Rapids": "كولورادو رابيدز", "FC Dallas": "دالاس", "Sporting Kansas City": "سبورتينغ كانساس سيتي", "Minnesota United FC": "مينيسوتا يونايتد", "San Jose Earthquakes": "سان خوسيه إيرثكويكس", "Philadelphia Union": "فيلادلفيا يونيون", "New England Revolution": "نيو إنجلاند ريفولوشن", "Club América": "كلوب أمريكا", "América": "كلوب أمريكا", "Chivas Guadalajara": "تشيفاس", "Guadalajara": "تشيفاس", "Cruz Azul": "كروز أزول", "Tigres UANL": "تيغريس", "Monterrey": "مونتيري", "Pumas UNAM": "بوماس", "Toluca": "تولوكا", "Pachuca": "باتشوكا", "Santos Laguna": "سانتوس لاغونا", "León": "ليون المكسيكي", "Atlas": "أطلس", "Necaxa": "نيكاكسا", "Puebla": "بويبلا", "Querétaro": "كيريتارو", "Mazatlán": "مازاتلان", "Juárez": "خواريز", "Tijuana": "تيخوانا", "Atlético San Luis": "أتلتيكو سان لويس", "Flamengo": "فلامنغو", "Palmeiras": "بالميراس", "Corinthians": "كورينثيانز", "São Paulo": "ساو باولو", "Santos": "سانتوس", "Grêmio": "غريميو", "Internacional": "إنترناسيونال", "Atlético Mineiro": "أتلتيكو مينيرو", "Botafogo": "بوتافوغو", "Fluminense": "فلومينينسي", "Vasco da Gama": "فاسكو دا غاما", "Bahia": "باهيا", "Fortaleza": "فورتاليزا", "Cruzeiro": "كروزيرو", "Athletico Paranaense": "أتلتيكو باراناينسي", "Bragantino": "براغانتينو", "Red Bull Bragantino": "براغانتينو", "Cuiabá": "كويابا", "Juventude": "جوفنتودي", "Vitória": "فيتوريا", "Sport Recife": "سبورت ريسيفي", "Ceará": "سيارا", "Mirassol": "ميراسول", "Boca Juniors": "بوكا جونيورز", "River Plate": "ريفر بليت", "Racing Club": "راسينغ كلوب", "Independiente": "إنديبندينتي", "San Lorenzo": "سان لورينزو", "Estudiantes": "إستوديانتس", "Estudiantes de La Plata": "إستوديانتس", "Vélez Sarsfield": "فيليز سارسفيلد", "Lanús": "لانوس", "Huracán": "هوراكان", "Talleres": "تاييريس", "Talleres de Córdoba": "تاييريس", "Argentinos Juniors": "أرجنتينوس جونيورز", "Defensa y Justicia": "ديفينسا", "Newells Old Boys": "نيويلز أولد بويز", "Newell's Old Boys": "نيويلز أولد بويز", "Rosario Central": "روزاريو سنترال", "Godoy Cruz": "غودوي كروز", "Belgrano": "بلغرانو", "Tigre": "تيغري", "Platense": "بلاتينسي", "Banfield": "بانفيلد", "Gimnasia": "خيمناسيا", "Unión Santa Fe": "يونيون سانتا في", "Instituto": "إنستيتوتو", "Central Córdoba": "سنترال قرطبة", "Atlético Tucumán": "أتلتيكو توكومان", "Barracas Central": "باراكاس سنترال", "Deportivo Riestra": "ريسترا", "Sarmiento": "سارمينتو", "Aldosivi": "ألدوسيفي", "San Martín": "سان مارتين", "Al Ain": "العين", "Al Wasl": "الوصل", "Shabab Al Ahli": "شباب الأهلي", "Al Sadd": "السد", "Al Duhail": "الدحيل", "Al Rayyan": "الريان", "Al Gharafa": "الغرافة", "Persepolis": "برسبوليس", "Esteghlal": "استقلال", "Sepahan": "سباهان", "Tractor": "تراكتور", "Urawa Red Diamonds": "أوراوا ريد دايموندز", "Kawasaki Frontale": "كاواساكي فرونتالي", "Yokohama F. Marinos": "يوكوهاما مارينوس", "Vissel Kobe": "فيسيل كوبي", "Jeonbuk Hyundai Motors": "جيونبوك", "Ulsan HD": "أولسان", "FC Seoul": "سول", "Pohang Steelers": "بوهانغ ستيلرز", "Shanghai Port": "شنغهاي بورت", "Shanghai Shenhua": "شنغهاي شينهوا", "Guangzhou": "غوانغجو", "Buriram United": "بوريرام يونايتد", "Johor Darul Ta'zim": "جوهور دارول تاكزيم", "Central Coast Mariners": "سنترال كوست مارينرز", "Melbourne City": "ملبورن سيتي", "Sydney FC": "سيدني", "Al Ahly": "الأهلي المصري", "Zamalek": "الزمالك", "Pyramids FC": "بيراميدز", "Esperance": "الترجي", "Espérance de Tunis": "الترجي", "Wydad Casablanca": "الوداد", "Raja Casablanca": "الرجاء", "RS Berkane": "نهضة بركان", "Mamelodi Sundowns": "ماميلودي صنداونز", "Orlando Pirates": "أورلاندو بايرتس", "Kaizer Chiefs": "كايزر تشيفز", "TP Mazembe": "مازيمبي", "AS FAR": "الجيش الملكي", "CR Belouizdad": "شباب بلوزداد", "MC Alger": "مولودية الجزائر", "USM Alger": "اتحاد العاصمة", "Étoile du Sahel": "النجم الساحلي", "Club Africain": "النادي الإفريقي", "Al Hilal Omdurman": "الهلال السوداني", "Al Merrikh": "المريخ", "Petro de Luanda": "بترو أتلتيكو", "Simba SC": "سيمبا", "Young Africans": "يانغ أفريكانز", "ASEC Mimosas": "أسيك ميموزا", "Enyimba": "إنييمبا", "Stade Malien": "الملعب المالي", "Djoliba": "ديجوليبا", "Hilal": "الهلال", "Nassr": "النصر", "Ahli": "الأهلي", "Ittihad": "الاتحاد", "Shabab": "الشباب", "Qadsiah": "القادسية", "Al-Qadisiyah": "القادسية", "Al Qadisiyah": "القادسية", "Riyadh": "الرياض", "Ettifaq": "الاتفاق", "Al-Ittifaq": "الاتفاق", "Al Ittifaq": "الاتفاق", "Taawoun": "التعاون", "Al-Taawon": "التعاون", "Al Taawon": "التعاون", "Taawon": "التعاون", "Fateh": "الفتح", "Al-Fath": "الفتح", "Al Fath": "الفتح", "Khaleej": "الخليج", "Al-Khalij": "الخليج", "Al Khalij": "الخليج", "Fayha": "الفيحاء", "Al-Faiha": "الفيحاء", "Al Faiha": "الفيحاء", "Okhdood": "الأخدود", "Al-Akhdoud": "الأخدود", "Al Akhdoud": "الأخدود", "Wehda": "الوحدة", "Al-Wahda": "الوحدة", "Al Wahda": "الوحدة", "Raed": "الرائد", "Al-Raaed": "الرائد", "Al Raaed": "الرائد", "Al Orobah": "العروبة", "Orobah": "العروبة", "Al-Urubah": "العروبة", "Al Urubah": "العروبة", "Dhamak": "ضمك", "Al Kholood": "الخلود", "Kholood": "الخلود", "Al-Khulud": "الخلود", "Al Khulud": "الخلود", "Neom SC": "نيوم", "Neom FC": "نيوم", "Al Hazem": "الحزم", "Hazem": "الحزم", "Al-Hazm": "الحزم", "Al Hazm": "الحزم", "Al Najma": "النجمة", "Najma": "النجمة", "Al-Batin": "الباطن", "Al Batin": "الباطن", "Al-Tai": "الطائي", "Al Tai": "الطائي", "Abha": "أبها", "Al-Adalah": "العدالة", "Al Adalah": "العدالة", "Al-Jabalain": "الجبلين", "Al Jabalain": "الجبلين", "Al-Faisaly": "الفيصلي", "Al Faisaly": "الفيصلي", "Al-Ain": "العين", "Al-Hilal FC": "الهلال", "Al-Hilal SC": "الهلال", "Al Hilal FC": "الهلال", "Al Hilal SC": "الهلال", "Hilal FC": "الهلال", "Hilal SC": "الهلال", "Al-Nassr FC": "النصر", "Al-Nassr SC": "النصر", "Al Nassr FC": "النصر", "Al Nassr SC": "النصر", "Nassr FC": "النصر", "Nassr SC": "النصر", "Al-Ahli FC": "الأهلي", "Al-Ahli SC": "الأهلي", "Al Ahli FC": "الأهلي", "Al Ahli SC": "الأهلي", "Ahli FC": "الأهلي", "Ahli SC": "الأهلي", "Al-Ittihad FC": "الاتحاد", "Al-Ittihad SC": "الاتحاد", "Al Ittihad FC": "الاتحاد", "Al Ittihad SC": "الاتحاد", "Ittihad FC": "الاتحاد", "Ittihad SC": "الاتحاد", "Al-Shabab FC": "الشباب", "Al-Shabab SC": "الشباب", "Al Shabab FC": "الشباب", "Al Shabab SC": "الشباب", "Shabab FC": "الشباب", "Shabab SC": "الشباب", "Al-Qadsiah FC": "القادسية", "Al-Qadsiah SC": "القادسية", "Al Qadsiah FC": "القادسية", "Al Qadsiah SC": "القادسية", "Qadsiah FC": "القادسية", "Qadsiah SC": "القادسية", "Al-Qadisiyah FC": "القادسية", "Al-Qadisiyah SC": "القادسية", "Al Qadisiyah FC": "القادسية", "Al Qadisiyah SC": "القادسية", "Al-Riyadh FC": "الرياض", "Al-Riyadh SC": "الرياض", "Al Riyadh FC": "الرياض", "Al Riyadh SC": "الرياض", "Riyadh FC": "الرياض", "Riyadh SC": "الرياض", "Al-Ettifaq FC": "الاتفاق", "Al-Ettifaq SC": "الاتفاق", "Al Ettifaq FC": "الاتفاق", "Al Ettifaq SC": "الاتفاق", "Ettifaq FC": "الاتفاق", "Ettifaq SC": "الاتفاق", "Al-Ittifaq FC": "الاتفاق", "Al-Ittifaq SC": "الاتفاق", "Al Ittifaq FC": "الاتفاق", "Al Ittifaq SC": "الاتفاق", "Al-Taawoun FC": "التعاون", "Al-Taawoun SC": "التعاون", "Al Taawoun FC": "التعاون", "Al Taawoun SC": "التعاون", "Taawoun FC": "التعاون", "Taawoun SC": "التعاون", "Al-Taawon FC": "التعاون", "Al-Taawon SC": "التعاون", "Al Taawon FC": "التعاون", "Al Taawon SC": "التعاون", "Taawon FC": "التعاون", "Taawon SC": "التعاون", "Al-Fateh FC": "الفتح", "Al-Fateh SC": "الفتح", "Al Fateh FC": "الفتح", "Al Fateh SC": "الفتح", "Fateh FC": "الفتح", "Fateh SC": "الفتح", "Al-Fath FC": "الفتح", "Al-Fath SC": "الفتح", "Al Fath FC": "الفتح", "Al Fath SC": "الفتح", "Al-Khaleej FC": "الخليج", "Al-Khaleej SC": "الخليج", "Al Khaleej FC": "الخليج", "Al Khaleej SC": "الخليج", "Khaleej FC": "الخليج", "Khaleej SC": "الخليج", "Al-Khalij FC": "الخليج", "Al-Khalij SC": "الخليج", "Al Khalij FC": "الخليج", "Al Khalij SC": "الخليج", "Al-Fayha FC": "الفيحاء", "Al-Fayha SC": "الفيحاء", "Al Fayha FC": "الفيحاء", "Al Fayha SC": "الفيحاء", "Fayha FC": "الفيحاء", "Fayha SC": "الفيحاء", "Al-Faiha FC": "الفيحاء", "Al-Faiha SC": "الفيحاء", "Al Faiha FC": "الفيحاء", "Al Faiha SC": "الفيحاء", "Al-Okhdood FC": "الأخدود", "Al-Okhdood SC": "الأخدود", "Al Okhdood FC": "الأخدود", "Al Okhdood SC": "الأخدود", "Okhdood FC": "الأخدود", "Okhdood SC": "الأخدود", "Al-Akhdoud FC": "الأخدود", "Al-Akhdoud SC": "الأخدود", "Al Akhdoud FC": "الأخدود", "Al Akhdoud SC": "الأخدود", "Al-Wehda FC": "الوحدة", "Al-Wehda SC": "الوحدة", "Al Wehda FC": "الوحدة", "Al Wehda SC": "الوحدة", "Wehda FC": "الوحدة", "Wehda SC": "الوحدة", "Al-Wahda FC": "الوحدة", "Al-Wahda SC": "الوحدة", "Al Wahda FC": "الوحدة", "Al Wahda SC": "الوحدة", "Al-Raed FC": "الرائد", "Al-Raed SC": "الرائد", "Al Raed FC": "الرائد", "Al Raed SC": "الرائد", "Raed FC": "الرائد", "Raed SC": "الرائد", "Al-Raaed FC": "الرائد", "Al-Raaed SC": "الرائد", "Al Raaed FC": "الرائد", "Al Raaed SC": "الرائد", "Al-Orobah FC": "العروبة", "Al-Orobah SC": "العروبة", "Al Orobah FC": "العروبة", "Al Orobah SC": "العروبة", "Orobah FC": "العروبة", "Orobah SC": "العروبة", "Al-Urubah FC": "العروبة", "Al-Urubah SC": "العروبة", "Al Urubah FC": "العروبة", "Al Urubah SC": "العروبة", "Damac FC": "ضمك", "Damac SC": "ضمك", "Dhamak FC": "ضمك", "Dhamak SC": "ضمك", "Al-Kholood FC": "الخلود", "Al-Kholood SC": "الخلود", "Al Kholood FC": "الخلود", "Al Kholood SC": "الخلود", "Kholood FC": "الخلود", "Kholood SC": "الخلود", "Al-Khulud FC": "الخلود", "Al-Khulud SC": "الخلود", "Al Khulud FC": "الخلود", "Al Khulud SC": "الخلود", "Neom SC FC": "نيوم", "Neom SC SC": "نيوم", "Neom FC FC": "نيوم", "Neom FC SC": "نيوم", "Al-Hazem FC": "الحزم", "Al-Hazem SC": "الحزم", "Al Hazem FC": "الحزم", "Al Hazem SC": "الحزم", "Hazem FC": "الحزم", "Hazem SC": "الحزم", "Al-Hazm FC": "الحزم", "Al-Hazm SC": "الحزم", "Al Hazm FC": "الحزم", "Al Hazm SC": "الحزم", "Al-Najma FC": "النجمة", "Al-Najma SC": "النجمة", "Al Najma FC": "النجمة", "Al Najma SC": "النجمة", "Najma FC": "النجمة", "Najma SC": "النجمة", "Al-Batin FC": "الباطن", "Al-Batin SC": "الباطن", "Al Batin FC": "الباطن", "Al Batin SC": "الباطن", "Al-Tai FC": "الطائي", "Al-Tai SC": "الطائي", "Al Tai FC": "الطائي", "Al Tai SC": "الطائي", "Abha FC": "أبها", "Abha SC": "أبها", "Al-Adalah FC": "العدالة", "Al-Adalah SC": "العدالة", "Al Adalah FC": "العدالة", "Al Adalah SC": "العدالة", "Al-Jabalain FC": "الجبلين", "Al-Jabalain SC": "الجبلين", "Al Jabalain FC": "الجبلين", "Al Jabalain SC": "الجبلين", "Al-Faisaly FC": "الفيصلي", "Al-Faisaly SC": "الفيصلي", "Al Faisaly FC": "الفيصلي", "Al Faisaly SC": "الفيصلي", "Al-Ain FC": "العين", "Al-Ain SC": "العين", "Al Ain FC": "العين", "Al Ain SC": "العين"};

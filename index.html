@@ -214,15 +214,64 @@ function renderMatches(){
  document.getElementById('matchList').innerHTML=list.map(function(m){return matchCard(m,true);}).join('')||'<p class="note">لا مباريات في هذا الدوري اليوم</p>';
 }
 function setLeague(l){leagueFilter=l;renderMatches();}
+var _centreTimer=null,_centreId=null;
+var STAT_AR={possessionPct:'الاستحواذ %',totalShots:'التسديدات',shotsOnTarget:'على المرمى',wonCorners:'الركنيات',foulsCommitted:'الأخطاء',yellowCards:'بطاقات صفراء',redCards:'بطاقات حمراء',offsides:'تسلل',saves:'تصديات',accuratePasses:'تمريرات دقيقة',totalPasses:'التمريرات',passPct:'دقة التمرير %',tackles:'افتكاكات',interceptions:'قطع كرات'};
+function statBars(teams){
+ if(!teams||teams.length<2)return '';
+ var rows='';
+ Object.keys(STAT_AR).forEach(function(k){
+  var a=teams[0].statistics.filter(function(s){return s.name===k;})[0];
+  var b=teams[1].statistics.filter(function(s){return s.name===k;})[0];
+  if(!a||!b)return;
+  var av=parseFloat(a.displayValue)||0,bv=parseFloat(b.displayValue)||0,tot=av+bv||1;
+  rows+='<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>'+esc(a.displayValue)+'</b><span class="meta">'+STAT_AR[k]+'</span><b>'+esc(b.displayValue)+'</b></div>'+
+  '<div style="display:flex;gap:3px;height:7px"><div style="flex:'+(av/tot)+';background:#22c55e;border-radius:4px"></div><div style="flex:'+(bv/tot)+';background:#3b82f6;border-radius:4px"></div></div></div>';
+ });
+ return rows?'<h3 class="sec">📊 إحصائيات المباراة</h3><div class="card">'+rows+'</div>':'';
+}
+function lineupHtml(rosters,m){
+ if(!rosters||!rosters.length)return '';
+ var out='';
+ rosters.forEach(function(r,i){
+  var xi=(r.roster||[]).filter(function(x){return x.starter;});
+  var bench=(r.roster||[]).filter(function(x){return !x.starter;});
+  if(!xi.length)return;
+  out+='<div class="card" style="margin:8px 0"><b>'+esc(i===0?m.home:m.away)+(r.formation?' · '+esc(r.formation):'')+'</b>'+
+   xi.map(function(x){return '<div class="ev"><span class="t">'+esc(x.jersey||'')+'</span><span>'+esc(x.athlete?x.athlete.displayName:'')+(x.position?' <span class="meta">'+esc(x.position.abbreviation||'')+'</span>':'')+'</span></div>';}).join('')+
+   (bench.length?'<div class="meta" style="margin-top:6px">البدلاء: '+bench.map(function(x){return esc(x.athlete?x.athlete.displayName:'');}).join('، ')+'</div>':'')+'</div>';
+ });
+ return out?'<h3 class="sec">👥 التشكيلات</h3>'+out:'';
+}
+function loadCentre(m){
+ fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+m.leagueCode+'/summary?event='+m.id)
+ .then(function(r){return r.json();})
+ .then(function(s){
+  var el=document.getElementById('centreBody');if(!el||_centreId!==String(m.id))return;
+  var ke=(s.keyEvents||[]).map(function(e){
+   return '<div class="ev"><span class="t">'+esc(e.clock?e.clock.displayValue:'')+'</span><span>'+esc(e.text||(e.type?e.type.text:''))+'</span></div>';}).join('');
+  var comm=(s.commentary||[]).slice(-15).reverse().map(function(c){
+   return '<div class="ev"><span class="t">'+esc(c.time?c.time.displayValue:'')+'</span><span>'+esc(c.text||'')+'</span></div>';}).join('');
+  el.innerHTML=statBars(s.boxscore?s.boxscore.teams:null)+lineupHtml(s.rosters,m)+
+   (ke?'<h3 class="sec">⚡ أحداث رئيسية</h3><div class="timeline">'+ke+'</div>':'')+
+   (comm?'<h3 class="sec">🎙️ تعليق لحظة بلحظة</h3><div class="timeline">'+comm+'</div>':'')+
+   ((!ke&&!comm)?'<p class="note">التفاصيل الكاملة تظهر مع صافرة البداية وتتحدث تلقائياً كل 30 ثانية</p>':'');
+ }).catch(function(){var el=document.getElementById('centreBody');if(el)el.innerHTML='<p class="note">تعذر جلب تفاصيل المباراة الآن — النتيجة والأحداث الأساسية فوق محدثة</p>';});
+}
 function openMatch(id){
  var m=MATCHES.filter(function(x){return String(x.id)===String(id);})[0];if(!m)return;
+ _centreId=String(m.id);clearInterval(_centreTimer);
  var ev=m.events.length?m.events.map(function(e){return '<div class="ev"><span class="t">'+esc(e[0])+'</span><span>'+esc(e[1])+'</span></div>';}).join(''):'<p class="note">المباراة لم تبدأ بعد — فعّل التنبيه وسنعلمك عند صافرة البداية</p>';
+ var yt='https://www.youtube.com/results?search_query='+encodeURIComponent(m.home+' '+m.away+' official live stream');
  document.getElementById('matchSheetBody').innerHTML=matchCard(m,false)+
+ '<h3 class="sec">🔴 مركز المباراة المباشر</h3><div id="centreBody"><p class="note">جاري جلب الإحصائيات والتشكيلات والتعليق...</p></div>'+
  '<h3 class="sec">أحداث المباراة</h3><div class="timeline">'+ev+'</div>'+
+ '<a class="big-btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="'+yt+'">📺 بث رسمي مجاني إن توفر (YouTube)</a>'+
  '<button class="big-btn" onclick="closeSheets();goRoom(\''+jsq(m.home+' × '+m.away)+'\')">💬 ادخل نقاش المشجعين</button>'+
  '<button class="big-btn pi-btn" onclick="openCommentFor(\''+jsq(m.home+' × '+m.away)+'\')">🎙️ علّق على هذه المباراة</button>'+
  '<button class="big-btn" style="background:#0c1330;color:var(--mut);border:1.5px solid var(--line)" onclick="closeSheets()">إغلاق</button>';
  openSheet('matchSheet');
+ loadCentre(m);
+ if(m.live)_centreTimer=setInterval(function(){var mm=MATCHES.filter(function(x){return String(x.id)===_centreId;})[0];if(mm&&document.getElementById('matchSheet').style.display==='flex')loadCentre(mm);},30000);
 }
 function renderPredict(){
  document.getElementById('predList').innerHTML=MATCHES.map(function(m,i){
@@ -387,7 +436,7 @@ function loadLiveScores(){
      var home=c.competitors.filter(function(x){return x.homeAway==='home';})[0]||c.competitors[0];
      var away=c.competitors.filter(function(x){return x.homeAway==='away';})[0]||c.competitors[1];
      var dt=new Date(e.date);
-     return {id:e.id,league:lg[1],home:arTeam(home.team.shortDisplayName||home.team.displayName),
+     return {id:e.id,leagueCode:lg[0],league:lg[1],home:arTeam(home.team.shortDisplayName||home.team.displayName),
       away:arTeam(away.team.shortDisplayName||away.team.displayName),
       hc:'#'+(/^[0-9a-fA-F]{6}$/.test(home.team.color||'')?home.team.color:'2563eb'),ac:'#'+(/^[0-9a-fA-F]{6}$/.test(away.team.color||'')?away.team.color:'374151'),
       hs:home.score,as:away.score,live:st==='in',done:st==='post',

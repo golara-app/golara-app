@@ -1,15 +1,15 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b18"><title>GOLARA — علّق، توقّع، واكسب</title>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="logo.svg" type="image/svg+xml">
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <style>
-:root{--bg:#070b18;--card:#111830;--card2:#182040;--line:#232c52;--txt:#f2f5ff;--mut:#8b96bd;--grn:#22c55e;--gold:#f5b301;--pi:#8b5cf6;--red:#ef4444}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#2a1b5e 0,transparent 60%),radial-gradient(700px 400px at 10% 0,#06351f 0,transparent 55%),var(--bg);color:var(--txt)}
+:root{--bg:#0a0f22;--card:#121a36;--card2:#182242;--line:#26315e;--txt:#f4f7ff;--mut:#a7b2d4;--grn:#22c55e;--gold:#f5b301;--pi:#8b5cf6;--red:#ef4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}button,a{transition:transform .15s ease,opacity .15s ease,background .2s ease}button:active,a:active{transform:scale(.97)}section.on{animation:fadein .25s ease}@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html{scroll-behavior:smooth}body{margin:0;line-height:1.55;-webkit-font-smoothing:antialiased;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#2a1b5e 0,transparent 60%),radial-gradient(700px 400px at 10% 0,#06351f 0,transparent 55%),var(--bg);color:var(--txt)}
 .app{max-width:480px;margin:0 auto;padding:14px 14px 180px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:6px 2px 12px}
-.brand{display:flex;align-items:center;gap:10px}.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,var(--grn),var(--pi));display:grid;place-items:center;font-size:25px;box-shadow:0 8px 24px rgba(139,92,246,.45)}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:48px;height:48px;border-radius:15px;box-shadow:0 8px 24px rgba(34,197,94,.35)}
 .brand h1{margin:0;font-size:25px}.brand small{color:var(--mut)}
 .icon-btn{position:relative;background:var(--card);border:1px solid var(--line);color:var(--txt);width:44px;height:44px;border-radius:14px;font-size:20px;cursor:pointer}
 .icon-btn .dot{position:absolute;top:8px;inset-inline-end:8px;width:9px;height:9px;border-radius:50%;background:var(--red)}
@@ -76,9 +76,9 @@ section{display:none}section.on{display:block}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body>
 <div class="toast" id="toast"></div>
 <div class="app">
-<div class="top"><div class="brand"><div class="logo">⚽</div><div><h1>GOLARA</h1><small>GOLARA ⚽ علّق، توقّع، واكسب</small></div></div>
+<div class="top"><div class="brand"><img class="logo" src="logo.svg" alt="شعار GOLARA"><div><h1>GOLARA</h1><small>GOLARA ⚽ علّق، توقّع، واكسب</small></div></div>
 <div style="display:flex;gap:8px"><button class="icon-btn" onclick="openSheet('notifSheet')">🔔<span class="dot" id="notifDot"></span></button>
-<button class="pi-chip" id="piBtn" onclick="piLogin()">🪙 دخول Pi</button></div></div>
+<button class="pi-chip" id="installBtn" onclick="installApp()">⬇️ نزّل التطبيق</button><button class="pi-chip" id="piBtn" onclick="piLogin()">🪙 دخول Pi</button></div></div>
 <p class="note" id="piUser" style="text-align:start"></p>
 
 <section id="matches" class="on">
@@ -459,6 +459,16 @@ function loadLiveScores(){
  });
 }
 loadLiveScores();setInterval(loadLiveScores,10000);
+/* تنزيل التطبيق على الجهاز PWA */
+var _installPrompt=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();_installPrompt=e;});
+window.addEventListener('appinstalled',function(){toast('تم تنزيل GOLARA على جهازك ⚽');var b=document.getElementById('installBtn');if(b)b.textContent='✅ التطبيق منزّل';});
+function installApp(){
+ if(window.matchMedia('(display-mode: standalone)').matches){toast('التطبيق منزّل عندك بالفعل ✅');return;}
+ if(_installPrompt){_installPrompt.prompt();_installPrompt.userChoice.then(function(c){if(c.outcome==='accepted')toast('جاري تنزيل GOLARA على جهازك ⚽');_installPrompt=null;});return;}
+ toast('من قائمة المتصفح ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» ⬇️');
+}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
 /* فانتازي حقيقية: لاعبون وإحصائيات فعلية من الدوري السعودي عبر ESPN مجاناً */
 var FANTASY_LEAGUES=[['ksa.1','السعودي'],['eng.1','الإنجليزي'],['esp.1','الإسباني'],['ita.1','الإيطالي'],['ger.1','الألماني'],['fra.1','الفرنسي']];
 var POS_AR={'Goalkeeper':'حارس','Defender':'دفاع','Midfielder':'وسط','Forward':'هجوم'};

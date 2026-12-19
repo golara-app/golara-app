@@ -318,7 +318,7 @@ function renderFantasy(){
   if(!ps.length)return '';
   return '<h3 class="sec">🏆 فانتازي الدوري '+lg+' ('+ps.length+' لاعباً)</h3>'+ps.map(function(p){
    var inSquad=squad.indexOf(p.name)>=0;
-   return '<div class="card player"><div><b>'+esc(p.name)+'</b><div class="meta">'+esc(p.team)+' · '+esc(p.pos)+' · '+p.pts+' هدف'+(p.goals!==undefined?' · ⚽ '+p.goals+' · 🎯 '+p.assists:'')+'</div></div>'+
+   return '<div class="card player"><div><b>'+esc(p.name)+'</b><div class="meta">'+esc(p.team)+' · '+esc(p.pos)+' · '+p.pts+' هدف'+(p.goals!==undefined?' · ⚽ '+p.goals+' · 🎯 '+p.assists:'')+(p.injured?' · 🤕 مصاب':'')+(p.rc>0?' · 🟥 '+p.rc:'')+(p.yc>0?' · 🟨 '+p.yc:'')+'</div></div>'+
    '<div style="text-align:center"><div class="price">'+p.price.toFixed(1)+'M</div>'+
    '<button onclick="togglePlayer(\''+jsq(p.name)+'\')" style="border:none;background:none;color:'+(inSquad?'var(--red)':'var(--grn)')+';font-weight:800;cursor:pointer;font-size:15px">'+(inSquad?'− إزالة':'+ ضمّه')+'</button></div></div>';
   }).join('');
@@ -494,11 +494,11 @@ function loadFantasy(){
       .then(function(rd){return (rd.athletes||[]).map(function(a){
         var goals=statVal(a,'offensive','totalGoals'),assists=statVal(a,'offensive','goalAssists'),apps=statVal(a,'general','appearances'),yc=statVal(a,'general','yellowCards'),rc=statVal(a,'general','redCards'),saves=statVal(a,'goalKeeping','saves');
         var pts=Math.round(goals*4+assists*3+apps*2+saves/3-yc-rc*3);
-        return {name:a.displayName,team:(t.shortDisplayName||t.displayName)+' · '+lg[1],pos:POS_AR[(a.position||{}).displayName]||'وسط',price:Math.min(14,Math.max(4,Math.round((4+pts/14)*2)/2)),pts:pts,goals:goals,assists:assists,apps:apps};
+        var injured=(a.injuries&&a.injuries.length>0)||(a.status&&a.status.type&&a.status.type!=='active');return {name:a.displayName,team:(t.shortDisplayName||t.displayName)+' · '+lg[1],pos:POS_AR[(a.position||{}).displayName]||'وسط',price:Math.min(14,Math.max(4,Math.round((4+pts/14)*2)/2)),pts:pts,goals:goals,assists:assists,apps:apps,injured:injured,yc:yc,rc:rc};
       });}).catch(function(){return [];});
     }));
    }).then(function(all){
-     var top=[].concat.apply([],all).filter(function(x){return x.apps>0;}).sort(function(a,b){return b.pts-a.pts;}).slice(0,80);
+     var top=[].concat.apply([],all).sort(function(a,b){return b.pts-a.pts;});
      PLAYERS=PLAYERS.concat(top);renderFantasy();
    }).catch(function(){});
  });

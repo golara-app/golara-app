@@ -1,0 +1,13 @@
+name = "golara-push"
+main = "worker.js"
+compatibility_date = "2026-12-19"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+FCM_PROJECT_ID = "golara-518123"
+
+[[kv_namespaces]]
+binding = "STATE"
+id = "2767e0f76ea64fc0a1b2fc2ca082ab15"

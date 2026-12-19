@@ -382,7 +382,7 @@ function teamBadge(name,color,logo){return '<div class="badge" style="background
 function matchCard(m,clickable){
  return '<div class="card" '+(clickable?'role="button" tabindex="0" onclick="openMatch(\''+jsq(m.id)+'\')" onkeydown="if(event.key===\'Enter\')openMatch(\''+jsq(m.id)+'\')" style="cursor:pointer"':'')+'><div class="league"><span>'+esc(m.league)+'</span><span>'+(m.live?'<span class="live-dot"></span>مباشر':m.done?'انتهت':(m.date?m.date+' · ':'')+m.time+' بتوقيت الرياض')+'</span></div>'+
  '<div class="teams"><div class="team">'+teamBadge(m.home,m.hc,m.hlogo)+esc(m.home)+'</div>'+
- '<div><div class="score">'+((m.live||m.done)?m.hs+' - '+m.as:'ضد')+'</div>'+(m.live?'<div class="min" id="mpMin">'+esc(m.min)+'</div>':'')+'</div>'+
+ '<div><div class="score">'+((m.live||m.done)?m.hs+' - '+m.as:'ضد')+'</div>'+(m.live?'<div class="min">'+esc(m.min)+'</div>':'')+'</div>'+
  '<div class="team">'+teamBadge(m.away,m.ac,m.alogo)+esc(m.away)+'</div></div>'+(m.venue?'<div class="note">🏟️ '+esc(m.venue)+'</div>':'')+
  (clickable?'<div class="note">اضغط للتفاصيل والأحداث والهتاف 🎙️</div>':'')+'</div>';
 }
@@ -434,7 +434,7 @@ function matchTab(btn,id){
  ['mpRead','mpLine','mpStats','mpStand'].forEach(function(x){var el=document.getElementById(x);if(el)el.className='mp-pane'+(x===id?' on':'');});
 }
 function backToMatches(){clearInterval(_centreTimer);_centreId=null;
- ['matches','predict','fantasy','commentators','room','profile','matchPage'].forEach(function(x){var el=document.getElementById(x);if(el)el.className=x==='matches'?'on':'';});
+ ['matches','news','predict','fantasy','commentators','room','profile','matchPage'].forEach(function(x){var el=document.getElementById(x);if(el)el.className=x==='matches'?'on':'';});
  window.scrollTo(0,0);}
 function renderMatchStand(m){
  var key=m.home+' × '+m.away;currentRoom=key;if(!ROOMS[key])ROOMS[key]=[];
@@ -504,7 +504,7 @@ function openMatch(id){
  '<button class="big-btn gold-btn" onclick="cheerMatch()">📣 اهتف مع اللاعب الثاني عشر</button>'+
  '<button class="big-btn pi-btn" onclick="openCommentFor(\''+jsq(m.home+' × '+m.away)+'\')">🎙️ علّق على هذه المباراة واكسب KICK</button></div></div>'+
  '<a class="big-btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="'+yt+'">📺 بث رسمي مجاني إن توفر (YouTube)</a>';
- ['matches','predict','fantasy','commentators','room','profile','matchPage'].forEach(function(x){var el=document.getElementById(x);if(el)el.className=x==='matchPage'?'on':'';});
+ ['matches','news','predict','fantasy','commentators','room','profile','matchPage'].forEach(function(x){var el=document.getElementById(x);if(el)el.className=x==='matchPage'?'on':'';});
  window.scrollTo(0,0);
  renderMatchStand(m);
  loadCentre(m);
@@ -753,8 +753,8 @@ function renderRooms(){
 }
 function card(btn,type,idx){var msgs=ROOMS[currentRoom]||[];var m=msgs[idx];if(m){var k=type==='yellow'?2:3;m[k]=(m[k]||0)+1;var sp=btn.querySelector('span');if(sp)sp.textContent=m[k];}toast(type==='yellow'?'🟨 كرت أصفر! الحكم أنذر':'🟥 كرت أحمر! طرد مباشر');}
 function goRoom(r){currentRoom=r;renderRooms();
- Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b,i){b.className=i===4?'on':'';});
- ['matches','predict','fantasy','commentators','room','profile','matchPage'].forEach(function(s){var el=document.getElementById(s);if(el)el.className=s==='room'?'on':'';});clearInterval(_centreTimer);
+ Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b,i){b.className=i===5?'on':'';});
+ ['matches','news','predict','fantasy','commentators','room','profile','matchPage'].forEach(function(s){var el=document.getElementById(s);if(el)el.className=s==='room'?'on':'';});clearInterval(_centreTimer);
  window.scrollTo(0,0);}
 function sendMsg(){
  var v=document.getElementById('chatIn').value.trim();if(!v)return;
@@ -1133,35 +1133,66 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 <button onclick="aiAsk(this.textContent)">آخر الأخبار</button>
 <button onclick="aiAsk(this.textContent)">كيف ألعب الفانتازي؟</button>
 <button onclick="aiAsk(this.textContent)">ما هي KICK؟</button>
+<button onclick="aiAsk(this.textContent)">هداف الدوري السعودي</button>
+<button onclick="aiAsk(this.textContent)">أفضل تشكيلة 4-3-3</button>
 </div>
 <div id="aiForm"><input id="aiInput" placeholder="اسألني عن المباريات والفانتازي وKICK…" onkeydown="if(event.key==='Enter')aiSend()"><button id="aiSend" onclick="aiSend()">إرسال</button></div>
 </div>
 <script>
 /* مساعد GOLARA: يجيب من بيانات التطبيق الحية نفسها، بدون أي مفتاح أو خدمة خارجية */
 var AI_LEAGUES=[['eng.1','الدوري الإنجليزي',['انجليزي','إنجليزي','انجلترا','premier','english','epl']],['esp.1','الدوري الإسباني',['اسباني','إسباني','اسبانيا','la liga','spanish','laliga']],['ita.1','الدوري الإيطالي',['ايطالي','إيطالي','ايطاليا','serie a','italian']],['ger.1','الدوري الألماني',['الماني','ألماني','المانيا','bundesliga','german']],['fra.1','الدوري الفرنسي',['فرنسي','فرنسا','ligue 1','french']],['ksa.1','الدوري السعودي',['سعودي','السعودية','saudi','spl','roshn','روشن']],['uefa.champions','دوري أبطال أوروبا',['ابطال اوروبا','أبطال أوروبا','champions league','ucl']],['ned.1','الدوري الهولندي',['هولندي','هولندا','dutch','eredivisie']],['por.1','الدوري البرتغالي',['برتغالي','البرتغال','portuguese']],['tur.1','الدوري التركي',['تركي','تركيا','turkish']],['usa.1','الدوري الأمريكي',['امريكي','أمريكي','mls','american']],['bra.1','الدوري البرازيلي',['برازيلي','البرازيل','brazilian']],['arg.1','الدوري الأرجنتيني',['ارجنتيني','أرجنتيني','الارجنتين','argentin']]];
-function aiNorm(s){return String(s||'').toLowerCase().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ٰٟ]/g,'').trim();}
+var AI_FIX={'مباراه':'مباراة','مباريات':'مباريات','فانتزي':'فانتازي','فانتازى':'فانتازي','فانتازيا':'فانتازي','كابتني':'كابتن','الكابتن':'كابتن','ترتيبب':'ترتيب','اخبارر':'اخبار','مصابب':'مصاب','تشكيله':'تشكيلة','الدورى':'الدوري','السعودى':'السعودي','الانجليزى':'الانجليزي','نتيجه':'نتيجة','متي':'متى','امتي':'متى','امتى':'متى','النهارده':'اليوم','النهاردة':'اليوم','دلوقتي':'الان','دلوقت':'الان','الحين':'الان','هسع':'الان','هسي':'الان','حالا':'الان','بكره':'بكرة','بكرا':'بكرة','غدا':'بكرة','الليله':'الليلة','صداره':'صدارة','هدافف':'هداف','لاعبين':'لاعبين','الكوره':'الكرة','عايز':'اريد','عاوز':'اريد','داير':'اريد','ابي':'اريد','ابغى':'اريد','ابغي':'اريد','بدي':'اريد','شنو':'ما','ايش':'ما','وش':'ما','ايه':'ما','ازاي':'كيف','شلون':'كيف','مين':'من','منو':'من','ليه':'لماذا','ليش':'لماذا','جاهز':'متاح','سليم':'متاح','fit':'متاح','injury':'مصاب','hurt':'مصاب','skipper':'كابتن','lineup':'تشكيلة','squad':'تشكيلة','fixtures':'مباريات','results':'نتائج','score':'نتيجة','when':'متى','next':'القادمة','upcoming':'القادمة','compare':'قارن','versus':'قارن','vs':'قارن','better':'افضل','best':'افضل','top':'افضل','download':'تنزيل','install':'تنزيل','language':'لغة','news':'اخبار','latest':'اخبار','table':'ترتيب','standings':'ترتيب','leader':'متصدر','captain':'كابتن','fantasy':'فانتازي','matches':'مباريات','today':'اليوم','tonight':'الليلة','live':'مباشر','now':'الان','tomorrow':'بكرة','scorer':'هداف','goals':'اهداف','صلاح':'salah','هالاند':'haaland','رونالدو':'ronaldo','بنزيما':'benzema','سالم':'al-dawsari','الدوسري':'al-dawsari','مبابي':'mbappe','يامال':'yamal','فينيسيوس':'vinicius','بيلينغهام':'bellingham','ديبروين':'bruyne','ساكا':'saka','بالمر':'palmer','واتكينز':'watkins','برونو':'fernandes'};
+function aiNorm(s){var t=String(s||'').toLowerCase().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ٰٟـ]/g,'').replace(/[؟?!.,،؛:()«»"']/g,' ').replace(/\s+/g,' ').trim();return t.split(' ').map(function(w){if(AI_FIX[w])return AI_FIX[w];if(w.length>2&&w[0]==='و'&&AI_FIX[w.slice(1)])return 'و '+AI_FIX[w.slice(1)];return w;}).join(' ');}
+function aiStore(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function aiLoad(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d;}catch(e){return d;}}
+function aiLearnUnknown(q){var a=aiLoad('golara-ai-unknown',[]);if(a.indexOf(q)<0){a.push(q);if(a.length>20)a=a.slice(-20);aiStore('golara-ai-unknown',a);}return a;}
+function aiSuggest(q){var ex=['مباريات اليوم','المباريات المباشرة الان','ترتيب الدوري السعودي','افضل لاعبي الفانتازي','اقترح كابتن','اخر الاخبار','هداف الدوري السعودي','افضل تشكيلة 4-3-3','قارن بين لاعبين','ما هي KICK؟'];var words=q.split(' ');return ex.map(function(e){var sc=0;words.forEach(function(w){if(w.length>2&&aiNorm(e).indexOf(w)>=0)sc++;});return [sc,e];}).sort(function(a,b){return b[0]-a[0];}).slice(0,3).map(function(x){return x[1];});}
+function aiSortQuick(){var box=document.getElementById('aiQuick');if(!box)return;var cnt=aiLoad('golara-ai-quick',{});var btns=Array.prototype.slice.call(box.children);btns.sort(function(a,b){return (cnt[b.textContent]||0)-(cnt[a.textContent]||0);});btns.forEach(function(b){box.appendChild(b);});}
 function aiHas(q,words){return words.some(function(w){return q.indexOf(aiNorm(w))>=0;});}
 function aiLeague(q){for(var i=0;i<AI_LEAGUES.length;i++){if(aiHas(q,AI_LEAGUES[i][2]))return AI_LEAGUES[i];}return null;}
 function aiMatchLine(m){var st=m.live?('🔴 مباشر '+(m.min||'')+' · '+m.hs+'-'+m.as):(m.done?('انتهت '+m.hs+'-'+m.as):('🕐 '+(m.date?m.date+' · ':'')+(m.time||'')));return '⚽ '+m.home+' × '+m.away+'\n'+st+' · '+m.league;}
 function aiGo(id,label){return {label:label,fn:"aiGoTab('"+id+"')"};}
 function aiGoTab(id){aiToggle(true);var btns=document.querySelectorAll('nav button');for(var i=0;i<btns.length;i++){if((btns[i].getAttribute('onclick')||'').indexOf("'"+id+"'")>=0){tab(btns[i],id);return;}}tab(document.createElement('button'),id);}
 function aiPickLeague(name){aiToggle(true);aiGoTab('matches');if(window.setLeague)setLeague(name);}
-function aiAnswer(raw){
+function aiAnswerOne(raw){
  var q=aiNorm(raw), en=/[a-z]/.test(q)&&!/[؀-ۿ]/.test(raw);
  var T=function(ar,enT){return en?enT:ar;};
  var ms=(typeof MATCHES!=='undefined'?MATCHES:[]), ps=(typeof PLAYERS!=='undefined'?PLAYERS:[]);
  var lg=aiLeague(q);
+ if(aiHas(q,['طقس','weather','عاصمه','عاصمة','سياسه','سياسة','اقتصاد','دولار','bitcoin','بيتكوين','بايثون','python','اطبخ','طبخ','وصفه','قصيده','قصيدة','فيلم','سياره','سيارة','طيران','احجز','جاذبيه','اينشتاين','رئيس امريكا','سعر الذهب'])||(aiHas(q,['ترجم'])&&!aiHas(q,['لغه التطبيق','لغة التطبيق'])))return {unknown:true,text:T('أنا مختص بـGOLARA وكرة القدم داخل التطبيق فقط ⚽ جرّب: «مباريات اليوم»، «ترتيب الدوري الإنجليزي»، «اقترح كابتن»','I specialise in GOLARA and football inside the app only ⚽ Try: today matches, standings, or suggest a captain'),actions:[aiGo('matches',T('افتح الملعب','Open Matches'))]};
  // أخبار
- if(aiHas(q,['اخبار','أخبار','خبر','news','headline']))return {news:true,text:T('📰 آخر العناوين من الدوريات الكبرى والسعودي:','📰 Latest headlines:'),actions:[aiGo('news',T('افتح قسم الأخبار','Open News'))]};
+ if(aiHas(q,['اخبار','أخبار','خبر','جديد','اخر الاخبار','شنو الجديد','ايه الجديد','وش الجديد','news','headline','latest']))return {news:true,text:T('📰 آخر العناوين من الدوريات الكبرى والسعودي:','📰 Latest headlines:'),actions:[aiGo('news',T('افتح قسم الأخبار','Open News'))]};
  // ترتيب دوري
- if(aiHas(q,['ترتيب','جدول','متصدر','standings','table','leader'])){
+ if(aiHas(q,['ترتيب','جدول','متصدر','صدارة','الاول','من المتصدر','standings','table','leader','top of'])){
   var L=lg||AI_LEAGUES[5];
   return {standings:L,text:T('📊 ترتيب ','📊 Standings: ')+L[1]+':',actions:[{label:T('افتح جدول ','Open ')+L[1],fn:"aiPickLeague('"+L[1]+"')"}]};
  }
+ // مقارنة لاعبين / أفضل تشكيلة بخطة / هداف دوري
+ var namedAll=[];for(var j=0;j<ps.length;j++){var toks=aiNorm(ps[j].name).split(' ');if(toks.some(function(tk){return tk.length>3&&q.indexOf(tk)>=0;})&&namedAll.indexOf(ps[j])<0)namedAll.push(ps[j]);}
+ if(namedAll.length>=2&&aiHas(q,['قارن','افضل','ولا','احسن','compare','better'])){
+  var a1=namedAll[0],a2=namedAll[1];
+  var line=function(p){return '👤 '+p.name+' ('+p.team+') — ⚽ '+p.goals+' · 🎯 '+p.assists+' · '+p.pts+T(' هدف',' pts')+' · 💰 '+p.price.toFixed(1)+'M'+(p.injured?T(' · 🤕 مصاب',' · 🤕 injured'):'');};
+  var win=a1.injured&&!a2.injured?a2:(a2.injured&&!a1.injured?a1:(a1.pts>=a2.pts?a1:a2));
+  return {text:T('⚖️ مقارنة من البيانات الحية:','⚖️ Live-data comparison:')+'\n'+line(a1)+'\n'+line(a2)+'\n'+T('✅ الأقوى الآن: ','✅ Stronger right now: ')+win.name,actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
+ }
+ var fm=q.match(/(\d)\s*[- ]\s*(\d)\s*[- ]\s*(\d)/);
+ if(fm&&aiHas(q,['تشكيلة','تشكيله','خطه','خطة','افضل','formation','lineup'])){
+  if(!ps.length)return {text:T('بيانات اللاعبين تُحمّل الآن، اسألني بعد لحظات ⚽','Player data is loading — ask again in a moment ⚽'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
+  var pool2=ps.filter(function(p){return !p.injured;}).slice().sort(function(a,b){return b.pts-a.pts;});
+  var need={'دفاع':+fm[1],'وسط':+fm[2],'هجوم':+fm[3]};
+  var xi=['🧤 '+T('حارس: ','GK: ')+(pool2.filter(function(p){return p.pos==='حارس';})[0]||{}).name];
+  ['دفاع','وسط','هجوم'].forEach(function(pos){xi.push(pos+': '+pool2.filter(function(p){return p.pos===pos;}).slice(0,need[pos]).map(function(p){return p.name;}).join('، '));});
+  return {text:T('🏆 أفضل تشكيلة ','🏆 Best XI ')+fm[1]+'-'+fm[2]+'-'+fm[3]+T(' من البيانات الحية (بدون مصابين):',' from live data (no injured players):')+'\n'+xi.join('\n')+'\n'+T('👑 الكابتن: ','👑 Captain: ')+pool2[0].name,actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
+ }
+ if(aiHas(q,['هداف'])&&lg){
+  var suf=lg[1].replace('الدوري ','').replace('دوري ','');
+  var lp=ps.filter(function(p){return p.team.indexOf(suf)>=0;}).sort(function(a,b){return b.goals-a.goals;}).slice(0,5);
+  if(lp.length)return {text:T('⚽ هدافو ','⚽ Top scorers: ')+lg[1]+':\n'+lp.map(function(p,i){return (i+1)+'. '+p.name+' ('+p.team+') — ⚽ '+p.goals+' · 🎯 '+p.assists+(p.injured?T(' · 🤕 مصاب',' · 🤕 injured'):'');}).join('\n'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
+ }
  // كابتن / تشكيلة مقترحة
- if(aiHas(q,['كابتن','captain','تشكيله مقترحه','تشكيلة مقترحة','اقترح تشكيل','best xi','suggest a team'])){
+ if(aiHas(q,['كابتن','اختار كابتن','من الكابتن','captain','skipper','تشكيله مقترحه','تشكيلة مقترحة','اقترح تشكيل','افضل تشكيلة','تشكيلة افضل','افضل تشكيل','best xi','suggest a team'])){
   if(!ps.length)return {text:T('بيانات اللاعبين تُحمّل الآن، افتح تشكيلتي لحظة ثم اسألني مجدداً ⚽','Player data is loading — open My Squad for a moment, then ask again ⚽'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
-  var pool=ps.filter(function(p){return !p.injured;}).slice().sort(function(a,b){return b.pts-a.pts;});
+  var pool=ps.filter(function(p){return !p.injured&&p.pos!=='حارس';}).slice().sort(function(a,b){return b.pts-a.pts;});
   var cap=pool[0], vice=pool[1];
   var pick=function(pos,n){return pool.filter(function(p){return p.pos===pos;}).slice(0,n).map(function(p){return p.name;}).join('، ');};
   return {text:T('👑 كابتن مقترح من البيانات الحية: ','👑 Suggested captain from live data: ')+cap.name+' ('+cap.team+' · '+cap.pts+T(' هدف',' pts')+')\n'+T('نائب الكابتن: ','Vice-captain: ')+vice.name+'\n'+T('نواة تشكيلة قوية — هجوم: ','Strong core — Forwards: ')+pick('هجوم',2)+'\n'+T('وسط: ','Midfield: ')+pick('وسط',3)+'\n'+T('دفاع: ','Defence: ')+pick('دفاع',2),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
@@ -1175,18 +1206,18 @@ function aiAnswer(raw){
  }
  // حالة لاعب بالاسم
  var namedPlayer=null;
- for(var i=0;i<ps.length;i++){var ln=aiNorm(ps[i].name.split(' ').slice(-1)[0]);if(ln.length>3&&q.indexOf(ln)>=0){namedPlayer=ps[i];break;}}
- if(namedPlayer&&(aiHas(q,['مصاب','اصابه','إصابة','حاله','حالة','بطاقه','بطاقة','اهداف','أهداف','injured','status','card','goals'])||q.length<40)){
+ for(var i=0;i<ps.length;i++){var toks2=aiNorm(ps[i].name).split(' ');if(toks2.some(function(tk){return tk.length>3&&q.indexOf(tk)>=0;})){namedPlayer=ps[i];break;}}
+ if(namedPlayer&&(aiHas(q,['مصاب','اصابه','إصابة','حاله','حالة','بطاقه','بطاقة','اهداف','أهداف','متاح','جاهز','يلعب ولا','injured','status','card','goals','fit'])||q.length<40)){
   var p=namedPlayer;
   return {text:'👤 '+p.name+' ('+p.team+' · '+p.pos+')\n⚽ '+p.goals+T(' هدف · 🎯 ',' goals · 🎯 ')+p.assists+T(' صناعة · ',' assists · ')+p.apps+T(' مباراة',' apps')+'\n'+(p.injured?T('🤕 مصاب حالياً — فكّر قبل ضمّه لتشكيلتك','🤕 Currently injured — think before picking him'):T('✅ متاح، لا إصابة مسجلة','✅ Available, no recorded injury'))+(p.rc>0?'\n🟥 '+p.rc+T(' بطاقة حمراء',' red card(s)'):'')+(p.yc>0?'\n🟨 '+p.yc+T(' بطاقة صفراء',' yellow card(s)'):'')+'\n💰 '+p.price.toFixed(1)+'M · '+p.pts+T(' هدف فانتازي',' fantasy pts'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
  }
  // مباريات فريق بالاسم
  var teamMatches=ms.filter(function(m){return q.indexOf(aiNorm(m.home))>=0||q.indexOf(aiNorm(m.away))>=0;});
- if(teamMatches.length&&aiHas(q,['مباراه','مباراة','يلعب','متى','نتيجه','نتيجة','match','play','when','score'])){
-  return {text:teamMatches.slice(0,4).map(aiMatchLine).join('\n\n'),actions:[aiGo('matches',T('افتح الملعب','Open Matches'))]};
+ if(teamMatches.length&&aiHas(q,['مباراه','مباراة','يلعب','متى','نتيجه','نتيجة','القادمة','الجاية','الجايه','بكرة','match','play','when','score','next','upcoming'])){
+  var tm=aiHas(q,['القادمة','الجاية','بكرة','next','upcoming'])?teamMatches.filter(function(m){return !m.done;}):teamMatches;if(!tm.length)tm=teamMatches;return {text:tm.slice(0,4).map(aiMatchLine).join('\n\n'),actions:[aiGo('matches',T('افتح الملعب','Open Matches'))]};
  }
  // مباريات مباشرة / اليوم
- if(aiHas(q,['مباشر','الان','الآن','live','now playing'])){
+ if(aiHas(q,['مباشر','الان','الآن','هسع','دلوقتي','الحين','live','now playing','playing now'])){
   var live=ms.filter(function(m){return m.live;});
   if(!live.length)return {text:T('لا مباراة مباشرة الآن في الدوريات المعروضة. أقرب القادمة:','No live match right now. Next up:')+'\n'+ms.filter(function(m){return !m.done;}).slice(0,3).map(aiMatchLine).join('\n\n'),actions:[aiGo('matches',T('افتح الملعب','Open Matches'))]};
   return {text:T('🔴 المباشر الآن:','🔴 Live now:')+'\n'+live.slice(0,6).map(aiMatchLine).join('\n\n'),actions:[aiGo('matches',T('افتح الملعب','Open Matches'))]};
@@ -1197,15 +1228,32 @@ function aiAnswer(raw){
   return {text:(lg?('⚽ '+lg[1]+':'):T('⚽ مباريات اليوم والقادمة:','⚽ Today and upcoming:'))+'\n'+list.slice(0,6).map(aiMatchLine).join('\n\n'),actions:[aiGo('matches',T('افتح الملعب','Open Matches'))]};
  }
  // شرح الأقسام
- if(aiHas(q,['فانتازي','تشكيلتي','خطه','خطة','fantasy','formation']))return {text:T('🏆 تشكيلتي: اختر 15 لاعباً (حارسان، 5 دفاع، 5 وسط، 3 هجوم) بميزانية 100 وحد 3 من نفس النادي، لكل دوري تشكيلته. اختر خطتك من 4-4-2 إلى 5-4-1، بدّل الأساسيين بالبدلاء بالضغط، وعيّن كابتناً نقاطه مضاعفة ونائباً له. زر التشكيلة التلقائية يبني لك فريقاً ذكياً فوراً.','🏆 My Squad: pick 15 players (2 GK, 5 DEF, 5 MID, 3 FWD) with a 100 budget and max 3 per club, a separate squad per league. Choose a formation from 4-4-2 to 5-4-1, swap starters with bench by tapping, and set a captain (double points) and vice-captain. Auto-pick builds a smart team instantly.'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
+ if(aiHas(q,['فانتازي','تشكيلتي','خطه','خطة','خطط','الخطط','كيف العب','ازاي العب','شلون العب','fantasy','formation']))return {text:T('🏆 تشكيلتي: اختر 15 لاعباً (حارسان، 5 دفاع، 5 وسط، 3 هجوم) بميزانية 100 وحد 3 من نفس النادي، لكل دوري تشكيلته. اختر خطتك من 4-4-2 إلى 5-4-1، بدّل الأساسيين بالبدلاء بالضغط، وعيّن كابتناً نقاطه مضاعفة ونائباً له. زر التشكيلة التلقائية يبني لك فريقاً ذكياً فوراً.','🏆 My Squad: pick 15 players (2 GK, 5 DEF, 5 MID, 3 FWD) with a 100 budget and max 3 per club, a separate squad per league. Choose a formation from 4-4-2 to 5-4-1, swap starters with bench by tapping, and set a captain (double points) and vice-captain. Auto-pick builds a smart team instantly.'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
  if(aiHas(q,['توقع','قراءه المباراه','قراءة المباراة','predict']))return {text:T('🎯 قراءة المباراة: توقّع نتيجة كل مباراة قبل بدايتها، وكل توقع صحيح يجمع لك أهدافاً وKICK، والأوائل يكسبون Pi أسبوعياً. اضغط أي مباراة في الملعب لصفحتها الكاملة: أحداث وتشكيلات وإحصائيات ومدرج.','🎯 Predictions: call each result before kick-off; correct calls earn goals and KICK, and weekly leaders win Pi. Tap any match for its full page: events, lineups, stats and the stands.'),actions:[aiGo('predict',T('افتح قراءة المباراة','Open Predictions'))]};
  if(aiHas(q,['مدرج','هتاف','معلق','stands','commentat']))return {text:T('💬 المدرج لنقاش كل مباراة والهتاف مع اللاعب الثاني عشر، و🎙️ أصوات الملعب لاختيار معلقك المفضل وتقييمه ودعمه بـKICK، أو ابدأ هتافك الصوتي واكسب حسب تقييمك.','💬 The Stands are for match discussion and chanting as the twelfth player; 🎙️ Stadium Voices lets you rate and support commentators with KICK, or start your own voice commentary and earn by your rating.'),actions:[aiGo('room',T('افتح المدرج','Open the Stands')),aiGo('commentators',T('أصوات الملعب','Stadium Voices'))]};
  if(aiHas(q,['kick','كيك','عمله','عملة']))return {text:T('🪙 KICK عملة GOLARA الداخلية: كل 100 KICK = 1 Pi. تكسبها من التوقعات والهتاف والفانتازي، تدعم بها معلقيك وتدخل البطولات، تشتريها بـPi وتحوّل أرباحك إلى Pi من بطاقتك.','🪙 KICK is GOLARA\'s in-app currency: 100 KICK = 1 Pi. Earn it from predictions, commentary and fantasy, support commentators and enter tournaments, buy it with Pi and convert earnings back to Pi from your card.'),actions:[aiGo('profile',T('افتح بطاقتي','Open My Card'))]};
  if(aiHas(q,['pi','باي','دخول','تسجيل','login','sign in']))return {text:T('🪙 دخول Pi من الزر أعلى التطبيق داخل Pi Browser، وبه تتصل محفظتك للشراء والدعم والجوائز. التطبيق مسجل على Testnet للتجربة حالياً ونسخة Mainnet الرسمية قادمة.','🪙 Pi login is the button at the top inside Pi Browser; it connects your wallet for purchases, support and prizes. The app is on Testnet for testing now, with the official Mainnet version coming.'),actions:[aiGo('profile',T('افتح بطاقتي','Open My Card'))]};
- if(aiHas(q,['لغه','لغة','language','ترجم']))return {text:T('🌍 اختر لغتك من المنتقي أعلى التطبيق: العربية، English، اردو، Español، Français، Português، ويُحفظ اختيارك ويُطبق فوراً.','🌍 Pick your language from the selector at the top: Arabic, English, Urdu, Spanish, French and Portuguese. Your choice is saved and applied instantly.'),actions:[]};
- if(aiHas(q,['نزل','تنزيل','تثبيت','install','download','apk']))return {text:T('⬇️ زر «نزّل التطبيق» أعلى الصفحة يثبّت GOLARA على جهازك بملء الشاشة، وتحديثاته تصلك فوراً دون تنزيل جديد.','⬇️ The Install button at the top adds GOLARA to your device full-screen, and updates reach you instantly with no new download.'),actions:[]};
+ if(aiHas(q,['لغه','لغة','لغات','اللغات','غير اللغة','بدل اللغة','language','ترجم']))return {text:T('🌍 اختر لغتك من المنتقي أعلى التطبيق: العربية، English، اردو، Español، Français، Português، ويُحفظ اختيارك ويُطبق فوراً.','🌍 Pick your language from the selector at the top: Arabic, English, Urdu, Spanish, French and Portuguese. Your choice is saved and applied instantly.'),actions:[]};
+ if(aiHas(q,['نزل','تنزيل','تثبيت','انزل التطبيق','حمل التطبيق','install','download','apk']))return {text:T('⬇️ زر «نزّل التطبيق» أعلى الصفحة يثبّت GOLARA على جهازك بملء الشاشة، وتحديثاته تصلك فوراً دون تنزيل جديد.','⬇️ The Install button at the top adds GOLARA to your device full-screen, and updates reach you instantly with no new download.'),actions:[]};
  if(aiHas(q,['سلام','مرحبا','اهلا','أهلا','hello','hi ']))return {text:T('أهلاً يا اللاعب الثاني عشر 1️⃣2️⃣ اسألني عن مباريات اليوم، ترتيب أي دوري، أفضل لاعبي الفانتازي، حالة لاعب، أو كيف تستخدم أي قسم.','Welcome, twelfth player 1️⃣2️⃣ Ask me about today\'s matches, any league standings, top fantasy players, a player\'s status, or how any section works.'),actions:[]};
- return {text:T('أنا مختص بـGOLARA وكرة القدم داخل التطبيق فقط ⚽ جرّب: «مباريات اليوم»، «ترتيب الدوري الإنجليزي»، «اقترح كابتن»، «هل صلاح مصاب؟» باسم لاعب، أو «كيف ألعب الفانتازي؟»','I specialise in GOLARA and football inside the app only ⚽ Try: "today\'s matches", "Premier League standings", "suggest a captain", a player name with "injured?", or "how does fantasy work?"'),actions:[aiGo('matches',T('افتح الملعب','Open Matches')),aiGo('fantasy',T('افتح تشكيلتي','Open My Squad')),aiGo('news',T('افتح الأخبار','Open News'))]};
+ return {unknown:true,text:T('أنا مختص بـGOLARA وكرة القدم داخل التطبيق فقط ⚽ جرّب: «مباريات اليوم»، «ترتيب الدوري الإنجليزي»، «اقترح كابتن»، «هل صلاح مصاب؟» باسم لاعب، أو «كيف ألعب الفانتازي؟»','I specialise in GOLARA and football inside the app only ⚽ Try: "today\'s matches", "Premier League standings", "suggest a captain", a player name with "injured?", or "how does fantasy work?"'),actions:[aiGo('matches',T('افتح الملعب','Open Matches')),aiGo('fantasy',T('افتح تشكيلتي','Open My Squad')),aiGo('news',T('افتح الأخبار','Open News'))]};
+}
+function aiAnswer(raw){
+ if(aiHas(aiNorm(raw),['قارن','compare','ولا','versus']))return aiAnswerOne(raw);
+ var parts=String(raw||'').split(/\s+و(?!(?:لا|ين|قت)\s)(?=[؀-ۿ])|\s+(?:ثم|and)\s+/i).filter(function(x){return x.trim().length>2;});
+ if(parts.length>1){
+  var rs=parts.map(aiAnswerOne);
+  if(rs.every(function(r){return !r.unknown;})){
+   var acts=[];rs.forEach(function(r){(r.actions||[]).forEach(function(a){if(!acts.some(function(x){return x.label===a.label;}))acts.push(a);});});
+   var out={text:rs.map(function(r){return r.text;}).join('\n\n'),actions:acts};
+   var st=rs.filter(function(r){return r.standings;})[0];if(st)out.standings=st.standings;
+   var nw=rs.filter(function(r){return r.news;})[0];if(nw)out.news=true;
+   return out;
+  }
+ }
+ var r=aiAnswerOne(raw);
+ if(r.unknown){aiLearnUnknown(String(raw).trim());var sug=aiSuggest(aiNorm(raw));r.text+='\n💡 أسئلة قريبة جرّبها:';r.actions=sug.map(function(x){return {label:x,fn:"aiAsk('"+x.replace(/'/g,'')+"')"};});}
+ return r;
 }
 function aiAdd(text,who,actions){
  var box=document.getElementById('aiMsgs');if(!box)return;
@@ -1214,7 +1262,7 @@ function aiAdd(text,who,actions){
  box.scrollTop=box.scrollHeight;return d;
 }
 function aiAsk(q){
- if(!q)return;aiAdd(q,'user');
+ if(!q)return;var cnt=aiLoad('golara-ai-quick',{});cnt[q]=(cnt[q]||0)+1;aiStore('golara-ai-quick',cnt);aiAdd(q,'user');
  var r=aiAnswer(q);var bubble=aiAdd(r.text,'bot',r.actions);
  if(r.standings){
   var code=r.standings[0];
@@ -1233,15 +1281,15 @@ var _aiGreeted=false;
 function aiToggle(close){
  var p=document.getElementById('aiPanel');
  if(close){p.className='';return;}
- p.className=p.className==='on'?'':'on';
+ p.className=p.className==='on'?'':'on';if(p.className==='on')aiSortQuick();
  if(p.className==='on'&&!_aiGreeted){_aiGreeted=true;aiAdd('أهلاً يا اللاعب الثاني عشر 1️⃣2️⃣ أنا مساعد GOLARA، أجيبك من بيانات التطبيق الحية: المباريات والترتيب والفانتازي والأخبار وKICK. اسألني أو اختر سؤالاً سريعاً تحت 👇','bot',[]);}
 }
 /* ترجمات نصوص المساعد الأساسية للغات الست */
-var _AI_I18N={en:{'🤖 مساعد GOLARA':'🤖 GOLARA Assistant','مباريات اليوم':"Today's matches",'المباريات المباشرة الآن':'Live matches now','ترتيب الدوري السعودي':'Saudi league standings','أفضل لاعبي الفانتازي':'Top fantasy players','اقترح كابتن':'Suggest a captain','آخر الأخبار':'Latest news','كيف ألعب الفانتازي؟':'How does fantasy work?','ما هي KICK؟':'What is KICK?','إرسال':'Send','اسألني عن المباريات والفانتازي وKICK…':'Ask me about matches, fantasy and KICK…'},
-ur:{'🤖 مساعد GOLARA':'🤖 GOLARA اسسٹنٹ','مباريات اليوم':'آج کے میچز','المباريات المباشرة الآن':'ابھی لائیو میچز','ترتيب الدوري السعودي':'سعودی لیگ کی درجہ بندی','أفضل لاعبي الفانتازي':'بہترین فینٹسی کھلاڑی','اقترح كابتن':'کپتان تجویز کریں','آخر الأخبار':'تازہ خبریں','كيف ألعب الفانتازي؟':'فینٹسی کیسے کھیلوں؟','ما هي KICK؟':'KICK کیا ہے؟','إرسال':'بھیجیں','اسألني عن المباريات والفانتازي وKICK…':'میچز، فینٹسی اور KICK کے بارے میں پوچھیں…'},
-es:{'🤖 مساعد GOLARA':'🤖 Asistente GOLARA','مباريات اليوم':'Partidos de hoy','المباريات المباشرة الآن':'Partidos en vivo','ترتيب الدوري السعودي':'Clasificación saudí','أفضل لاعبي الفانتازي':'Mejores del fantasy','اقترح كابتن':'Sugiere un capitán','آخر الأخبار':'Últimas noticias','كيف ألعب الفانتازي؟':'¿Cómo juego al fantasy?','ما هي KICK؟':'¿Qué es KICK?','إرسال':'Enviar','اسألني عن المباريات والفانتازي وKICK…':'Pregúntame por partidos, fantasy y KICK…'},
-fr:{'🤖 مساعد GOLARA':'🤖 Assistant GOLARA','مباريات اليوم':'Matchs du jour','المباريات المباشرة الآن':'Matchs en direct','ترتيب الدوري السعودي':'Classement saoudien','أفضل لاعبي الفانتازي':'Meilleurs joueurs fantasy','اقترح كابتن':'Suggère un capitaine','آخر الأخبار':'Dernières actualités','كيف ألعب الفانتازي؟':'Comment jouer au fantasy ?','ما هي KICK؟':"Qu'est-ce que KICK ?",'إرسال':'Envoyer','اسألني عن المباريات والفانتازي وKICK…':'Demande-moi les matchs, le fantasy et KICK…'},
-pt:{'🤖 مساعد GOLARA':'🤖 Assistente GOLARA','مباريات اليوم':'Jogos de hoje','المباريات المباشرة الآن':'Jogos ao vivo','ترتيب الدوري السعودي':'Classificação saudita','أفضل لاعبي الفانتازي':'Melhores do fantasy','اقترح كابتن':'Sugira um capitão','آخر الأخبار':'Últimas notícias','كيف ألعب الفانتازي؟':'Como jogo o fantasy?','ما هي KICK؟':'O que é KICK?','إرسال':'Enviar','اسألني عن المباريات والفانتازي وKICK…':'Pergunte sobre jogos, fantasy e KICK…'}};
+var _AI_I18N={en:{'🤖 مساعد GOLARA':'🤖 GOLARA Assistant','مباريات اليوم':"Today's matches",'المباريات المباشرة الآن':'Live matches now','ترتيب الدوري السعودي':'Saudi league standings','أفضل لاعبي الفانتازي':'Top fantasy players','اقترح كابتن':'Suggest a captain','آخر الأخبار':'Latest news','كيف ألعب الفانتازي؟':'How does fantasy work?','ما هي KICK؟':'What is KICK?','هداف الدوري السعودي':'Saudi league top scorer','أفضل تشكيلة 4-3-3':'Best XI 4-3-3','إرسال':'Send','اسألني عن المباريات والفانتازي وKICK…':'Ask me about matches, fantasy and KICK…'},
+ur:{'🤖 مساعد GOLARA':'🤖 GOLARA اسسٹنٹ','مباريات اليوم':'آج کے میچز','المباريات المباشرة الآن':'ابھی لائیو میچز','ترتيب الدوري السعودي':'سعودی لیگ کی درجہ بندی','أفضل لاعبي الفانتازي':'بہترین فینٹسی کھلاڑی','اقترح كابتن':'کپتان تجویز کریں','آخر الأخبار':'تازہ خبریں','كيف ألعب الفانتازي؟':'فینٹسی کیسے کھیلوں؟','ما هي KICK؟':'KICK کیا ہے؟','هداف الدوري السعودي':'سعودی لیگ کا ٹاپ اسکورر','أفضل تشكيلة 4-3-3':'بہترین الیون 4-3-3','إرسال':'بھیجیں','اسألني عن المباريات والفانتازي وKICK…':'میچز، فینٹسی اور KICK کے بارے میں پوچھیں…'},
+es:{'🤖 مساعد GOLARA':'🤖 Asistente GOLARA','مباريات اليوم':'Partidos de hoy','المباريات المباشرة الآن':'Partidos en vivo','ترتيب الدوري السعودي':'Clasificación saudí','أفضل لاعبي الفانتازي':'Mejores del fantasy','اقترح كابتن':'Sugiere un capitán','آخر الأخبار':'Últimas noticias','كيف ألعب الفانتازي؟':'¿Cómo juego al fantasy?','ما هي KICK؟':'¿Qué es KICK?','هداف الدوري السعودي':'Goleador saudí','أفضل تشكيلة 4-3-3':'Mejor once 4-3-3','إرسال':'Enviar','اسألني عن المباريات والفانتازي وKICK…':'Pregúntame por partidos, fantasy y KICK…'},
+fr:{'🤖 مساعد GOLARA':'🤖 Assistant GOLARA','مباريات اليوم':'Matchs du jour','المباريات المباشرة الآن':'Matchs en direct','ترتيب الدوري السعودي':'Classement saoudien','أفضل لاعبي الفانتازي':'Meilleurs joueurs fantasy','اقترح كابتن':'Suggère un capitaine','آخر الأخبار':'Dernières actualités','كيف ألعب الفانتازي؟':'Comment jouer au fantasy ?','ما هي KICK؟':"Qu'est-ce que KICK ?",'هداف الدوري السعودي':'Buteur saoudien','أفضل تشكيلة 4-3-3':'Meilleur onze 4-3-3','إرسال':'Envoyer','اسألني عن المباريات والفانتازي وKICK…':'Demande-moi les matchs, le fantasy et KICK…'},
+pt:{'🤖 مساعد GOLARA':'🤖 Assistente GOLARA','مباريات اليوم':'Jogos de hoje','المباريات المباشرة الآن':'Jogos ao vivo','ترتيب الدوري السعودي':'Classificação saudita','أفضل لاعبي الفانتازي':'Melhores do fantasy','اقترح كابتن':'Sugira um capitão','آخر الأخبار':'Últimas notícias','كيف ألعب الفانتازي؟':'Como jogo o fantasy?','ما هي KICK؟':'O que é KICK?','هداف الدوري السعودي':'Artilheiro saudita','أفضل تشكيلة 4-3-3':'Melhor onze 4-3-3','إرسال':'Enviar','اسألني عن المباريات والفانتازي وKICK…':'Pergunte sobre jogos, fantasy e KICK…'}};
 if(window.I18N_DICT)Object.keys(_AI_I18N).forEach(function(k){I18N_DICT[k]=Object.assign(I18N_DICT[k]||{},_AI_I18N[k]);});
 </script>
 </body></html>

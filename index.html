@@ -393,7 +393,7 @@ function renderMatches(){
  var list=MATCHES.filter(function(m){return leagueFilter==='الكل'||m.league===leagueFilter;});
  document.getElementById('matchList').innerHTML=list.map(function(m){return matchCard(m,true);}).join('')||'<p class="note">لا مباريات في هذا الدوري اليوم</p>';
 }
-function setLeague(l){leagueFilter=l;renderMatches();if(window.renderStandings)renderStandings();}
+function setLeague(l){leagueFilter=l;renderMatches();renderPredict();renderRooms();renderCommentators();if(window.renderStandings)renderStandings();}
 var _centreTimer=null,_centreId=null;
 var STAT_AR={possessionPct:'الاستحواذ %',totalShots:'التسديدات',shotsOnTarget:'على المرمى',wonCorners:'الركنيات',foulsCommitted:'الأخطاء',yellowCards:'بطاقات صفراء',redCards:'بطاقات حمراء',offsides:'تسلل',saves:'تصديات',accuratePasses:'تمريرات دقيقة',totalPasses:'التمريرات',passPct:'دقة التمرير %',tackles:'افتكاكات',interceptions:'قطع كرات'};
 function statBars(teams){
@@ -511,7 +511,7 @@ function openMatch(id){
  if(m.live)_centreTimer=setInterval(function(){var mm=MATCHES.filter(function(x){return String(x.id)===_centreId;})[0];if(mm&&document.getElementById('matchPage').className==='on'){var sc=document.getElementById('mpScore');if(sc)sc.textContent=(mm.live||mm.done)?mm.hs+' - '+mm.as:'ضد';var mn=document.getElementById('mpMin');if(mn)mn.textContent=mm.min||'';loadCentre(mm);}},30000);
 }
 function renderPredict(){
- document.getElementById('predList').innerHTML=MATCHES.map(function(m,i){
+ document.getElementById('predList').innerHTML=MATCHES.filter(function(m){return leagueFilter==='الكل'||m.league===leagueFilter;}).map(function(m,i){
   var saved=localStorage.getItem('twelve-pred-'+m.id);
   return matchCard(m,false).replace(/<\/div>$/,'')+
   '<div class="row">'+['فوز '+m.home,'تعادل','فوز '+m.away].map(function(t,j){
@@ -544,8 +544,8 @@ function fantasyState(lg){
  if(!FORMATIONS[st.formation])st.formation='4-4-2';
  return st;
 }
-function playerByName(name,lg){return PLAYERS.filter(function(x){return x.name===name&&(!lg||x.team.indexOf(lg)>=0);})[0];}
-function clubOf(p){return p?p.team.split(' · ')[0]:'';}
+function playerByName(name,lg){lg=lg||fantasyLeague;return PLAYERS.filter(function(x){return x.name===name&&x.league===lg;})[0];}
+function clubOf(p){return p?(p.club||p.team.split(' · ')[0]):'';}
 function formationCaps(f){var a=FORMATIONS[f]||FORMATIONS['4-4-2'];return {'حارس':1,'دفاع':a[0],'وسط':a[1],'هجوم':a[2]};}
 function assignStarters(st){
  var caps=formationCaps(st.formation),counts={'حارس':0,'دفاع':0,'وسط':0,'هجوم':0};
@@ -594,7 +594,7 @@ function swapPlayer(name){
 function clearSquad(){squads[fantasyLeague]=emptyFantasy();swapSel=null;saveFantasy();renderFantasy();toast('مُسحت التشكيلة 🧹');}
 function autoPick(){
  var st=fantasyState();
- var pool=PLAYERS.filter(function(p){return p.team.indexOf(fantasyLeague)>=0;}).slice()
+ var pool=PLAYERS.filter(function(p){return p.league===fantasyLeague;}).slice()
    .sort(function(a,b){return (b.pts/Math.max(b.price,1))-(a.pts/Math.max(a.price,1));});
  if(!pool.length){toast('جاري تحميل اللاعبين… انتظر لحظة');return;}
  var picked=[],counts={'حارس':0,'دفاع':0,'وسط':0,'هجوم':0},clubs={},spent=0;
@@ -664,9 +664,9 @@ function renderFantasy(){
    benchEl.innerHTML=cells2;
  }
  var fq=(document.getElementById('fantasySearch')||{}).value||'';
- document.getElementById('fantasyList').innerHTML=leagues.map(function(lg){
+ document.getElementById('fantasyList').innerHTML=[fantasyLeague].map(function(lg){
   var lst=fantasyState(lg);
-  var ps=PLAYERS.filter(function(p){return p.team.indexOf(lg)>=0&&(!fq||p.name.toLowerCase().indexOf(fq.toLowerCase())>=0||p.team.toLowerCase().indexOf(fq.toLowerCase())>=0);});
+  var ps=PLAYERS.filter(function(p){return p.league===lg&&(!fq||p.name.toLowerCase().indexOf(fq.toLowerCase())>=0||p.team.toLowerCase().indexOf(fq.toLowerCase())>=0);});
   if(!ps.length)return '';
   return '<h3 class="sec">🏆 فانتازي الدوري '+lg+' ('+ps.length+' لاعباً)</h3>'+ps.map(function(p){
    var inSquad=lst.players.indexOf(p.name)>=0;
@@ -720,7 +720,7 @@ function renderCommentators(){
   (c.live?'<button class="big-btn" onclick="toast(\'🎧 البث الصوتي يُفعّل بعد تسجيل GOLARA في بوابة مطوري Pi\')">🎧 استمع للهتاف المباشر</button>':'')+'</div>';
  }).join(''):'<div class="card"><b>لا معلقين مباشرين الآن 🎙️</b><p class="meta" style="white-space:normal">كن أول ثاني عشر يفتح هتافه على مباراة الليلة ويكسب KICK من قيّم الأداء المشجعين.</p></div>';
  var cm=document.getElementById('commentMatch'),prev=cm.value;
- cm.innerHTML=MATCHES.map(function(m){
+ cm.innerHTML=MATCHES.filter(function(m){return leagueFilter==='الكل'||m.league===leagueFilter;}).map(function(m){
   return '<option>'+esc(m.home)+' × '+esc(m.away)+(m.live?' (مباشر)':' — '+m.time)+'</option>';}).join('');
  if(prev)cm.value=prev;
 }
@@ -743,7 +743,9 @@ function startCommentary(){
  toast('🎙️ سجّلنا طلب هتافك: '+m);
 }
 function renderRooms(){
- document.getElementById('roomChips').innerHTML=Object.keys(ROOMS).map(function(r){
+ var roomKeys=MATCHES.filter(function(m){return leagueFilter==='الكل'||m.league===leagueFilter;}).map(function(m){return m.home+' × '+m.away;});
+ if(roomKeys.length&&roomKeys.indexOf(currentRoom)<0)currentRoom=roomKeys[0];
+ document.getElementById('roomChips').innerHTML=roomKeys.map(function(r){
   return '<button class="'+(r===currentRoom?'on':'')+'" onclick="goRoom(\''+jsq(r)+'\')">'+esc(r)+'</button>';}).join('');
  document.getElementById('roomTitle').innerHTML='<span class="live-dot"></span>'+esc(currentRoom);
  var msgs=ROOMS[currentRoom]||[];
@@ -815,7 +817,9 @@ function renderNewsChips(){
   return '<button class="'+(n===newsFilter?'on':'')+'" onclick="setNewsFilter(\''+jsq(n)+'\')">'+esc(n)+'</button>';}).join('');
 }
 function setNewsFilter(n){newsFilter=n;renderNewsChips();loadNews(true);}
+var _newsSeq=0;
 function loadNews(manual){
+ var seq=++_newsSeq,reqFilter=newsFilter;
  renderNewsChips();
  var list=document.getElementById('newsList');
  if(manual||!_newsLoaded)list.innerHTML='<p class="note">جاري جلب آخر الأخبار...</p>';
@@ -831,9 +835,11 @@ function loadNews(manual){
    .catch(function(){return [];});
  });
  Promise.all(jobs).then(function(all){
+  if(seq!==_newsSeq||reqFilter!==newsFilter)return;
   var seen={},items=[];
   [].concat.apply([],all).forEach(function(a){var k=a.href||a.id;if(!seen[k]){seen[k]=1;items.push(a);}});
   items.sort(function(a,b){return new Date(b.published)-new Date(a.published);});
+  if(reqFilter!=='الكل')items=items.filter(function(a){return a.league===reqFilter;});
   items=items.slice(0,40);
   var upd=document.getElementById('newsUpdated');
   var L=window.currentLang||'ar';
@@ -906,8 +912,9 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 var FANTASY_LEAGUES=[['ksa.1','السعودي'],['eng.1','الإنجليزي'],['esp.1','الإسباني'],['ita.1','الإيطالي'],['ger.1','الألماني'],['fra.1','الفرنسي']];
 var POS_AR={'Goalkeeper':'حارس','Defender':'دفاع','Midfielder':'وسط','Forward':'هجوم'};
 function statVal(a,cat,name){try{var cats=a.statistics.splits.categories;for(var i=0;i<cats.length;i++){if(cats[i].name===cat){for(var j=0;j<cats[i].stats.length;j++){if(cats[i].stats[j].name===name)return cats[i].stats[j].value||0;}}}}catch(e){}return 0;}
+var _fantasySeq=0;
 function loadFantasy(){
- PLAYERS=[];
+ var seq=++_fantasySeq;
  FANTASY_LEAGUES.forEach(function(lg){
   fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+lg[0]+'/teams')
    .then(function(r){return r.json();})
@@ -920,12 +927,12 @@ function loadFantasy(){
       .then(function(rd){return (rd.athletes||[]).map(function(a){
         var goals=statVal(a,'offensive','totalGoals'),assists=statVal(a,'offensive','goalAssists'),apps=statVal(a,'general','appearances'),yc=statVal(a,'general','yellowCards'),rc=statVal(a,'general','redCards'),saves=statVal(a,'goalKeeping','saves');
         var pts=Math.round(goals*4+assists*3+apps*2+saves/3-yc-rc*3);
-        var injured=(a.injuries&&a.injuries.length>0)||(a.status&&a.status.type&&a.status.type!=='active');return {name:a.displayName,team:arTeam(t.shortDisplayName||t.displayName)+' · '+lg[1],logo:(t.logos&&t.logos[0]?t.logos[0].href:''),pos:POS_AR[(a.position||{}).displayName]||'وسط',price:Math.min(14,Math.max(4,Math.round((4+pts/14)*2)/2)),pts:pts,goals:goals,assists:assists,apps:apps,injured:injured,yc:yc,rc:rc};
+        var injured=(a.injuries&&a.injuries.length>0)||(a.status&&a.status.type&&a.status.type!=='active');return {name:a.displayName,league:lg[1],leagueCode:lg[0],club:arTeam(t.shortDisplayName||t.displayName),team:arTeam(t.shortDisplayName||t.displayName)+' · '+lg[1],logo:(t.logos&&t.logos[0]?t.logos[0].href:''),pos:POS_AR[(a.position||{}).displayName]||'وسط',price:Math.min(14,Math.max(4,Math.round((4+pts/14)*2)/2)),pts:pts,goals:goals,assists:assists,apps:apps,injured:injured,yc:yc,rc:rc};
       });}).catch(function(){return [];});
     }));
    }).then(function(all){
      var top=[].concat.apply([],all).sort(function(a,b){return b.pts-a.pts;});
-     PLAYERS=PLAYERS.concat(top);renderFantasy();
+     if(seq!==_fantasySeq)return;PLAYERS=PLAYERS.filter(function(x){return x.league!==lg[1];}).concat(top);renderFantasy();
    }).catch(function(){});
  });
 }
@@ -960,7 +967,9 @@ function fetchStandings(code){
   .then(function(d){STANDINGS_CACHE[code]=d;})
   .catch(function(){STANDINGS_CACHE[code]={error:true};});
 }
+var _standingsSeq=0;
 function renderStandings(){
+ var seq=++_standingsSeq,reqFilter=leagueFilter;
  var box=document.getElementById('standings');if(!box)return;
  var title=document.getElementById('standingsTitle');
  var leagues;
@@ -968,6 +977,7 @@ function renderStandings(){
  else{leagues=ESPN_LEAGUES.filter(function(l){return l[1]===leagueFilter;});if(title)title.textContent='';}
  box.innerHTML=leagues.map(function(l){return standingsTable(l[0],l[1]);}).join('')||'<p class="note">لا جدول ترتيب لهذا الاختيار</p>';
  Promise.all(leagues.map(function(l){return fetchStandings(l[0]);})).then(function(){
+  if(seq!==_standingsSeq||reqFilter!==leagueFilter)return;
   box.innerHTML=leagues.map(function(l){return standingsTable(l[0],l[1]);}).join('');
  });
 }
@@ -1026,7 +1036,7 @@ function loadBattle(){
  });
 }
 loadBattle();setInterval(loadBattle,60000);setInterval(loadFantasy,300000);
-function fillFavTeams(){var sel=document.getElementById('favTeam');if(!sel)return;var teams=[];MATCHES.forEach(function(m){[m.home,m.away].forEach(function(t){if(teams.indexOf(t)<0)teams.push(t);});});if(!teams.length)return;var cur=localStorage.getItem('twelve-fav');sel.innerHTML=teams.map(function(t){return '<option>'+esc(t)+'</option>';}).join('');if(cur)sel.value=cur;}
+function fillFavTeams(){var sel=document.getElementById('favTeam');if(!sel)return;var teams=[];MATCHES.filter(function(m){return leagueFilter==='الكل'||m.league===leagueFilter;}).forEach(function(m){[m.home,m.away].forEach(function(t){if(teams.indexOf(t)<0)teams.push(t);});});if(!teams.length)return;var cur=localStorage.getItem('twelve-fav');sel.innerHTML=teams.map(function(t){return '<option>'+esc(t)+'</option>';}).join('');if(cur)sel.value=cur;}
 var piReady=false, piUser=null, piSessionToken=null;
 var inPiBrowser=/PiBrowser/i.test(navigator.userAgent||'');
 var piInitPromise=(async function(){try{if(window.Pi){await Pi.init({version:'2.0'});piReady=inPiBrowser;}}catch(e){}})();
@@ -1161,7 +1171,7 @@ function aiAnswerOne(raw){
  var lg=aiLeague(q);
  if(aiHas(q,['طقس','weather','عاصمه','عاصمة','سياسه','سياسة','اقتصاد','دولار','bitcoin','بيتكوين','بايثون','python','اطبخ','طبخ','وصفه','قصيده','قصيدة','فيلم','سياره','سيارة','طيران','احجز','جاذبيه','اينشتاين','رئيس امريكا','سعر الذهب'])||(aiHas(q,['ترجم'])&&!aiHas(q,['لغه التطبيق','لغة التطبيق'])))return {unknown:true,text:T('ما فهمت قصدك بالضبط 🤔 أنا مختص بـGOLARA وكرة القدم داخل التطبيق فقط. تقصد مباريات اليوم، ترتيب دوري، فانتازي، أخبار، ولا حالة لاعب؟ جرّب: «مباريات اليوم»، «ترتيب الدوري الإنجليزي»، «اقترح كابتن»','I specialise in GOLARA and football inside the app only ⚽ Try: today matches, standings, or suggest a captain'),actions:[aiGo('matches',T('افتح الملعب','Open Matches'))]};
  // أخبار
- if(aiHas(q,['اخبار','أخبار','خبر','جديد','اخر الاخبار','شنو الجديد','ايه الجديد','وش الجديد','news','headline','latest']))return {news:true,text:T('📰 آخر العناوين من الدوريات الكبرى والسعودي:','📰 Latest headlines:'),actions:[aiGo('news',T('افتح قسم الأخبار','Open News'))]};
+ if(aiHas(q,['اخبار','أخبار','خبر','جديد','اخر الاخبار','شنو الجديد','ايه الجديد','وش الجديد','news','headline','latest']))return {news:true,newsLeague:lg,text:T('📰 آخر العناوين من الدوريات الكبرى والسعودي:','📰 Latest headlines:'),actions:[aiGo('news',T('افتح قسم الأخبار','Open News'))]};
  // ترتيب دوري
  if(aiHas(q,['ترتيب','جدول','متصدر','صدارة','الاول','من المتصدر','standings','table','leader','top of'])){
   var L=lg||AI_LEAGUES[5];
@@ -1178,22 +1188,22 @@ function aiAnswerOne(raw){
  var fm=q.match(/(\d)\s*[- ]\s*(\d)\s*[- ]\s*(\d)/);
  if(fm&&aiHas(q,['تشكيلة','تشكيله','خطه','خطة','افضل','formation','lineup'])){
   if(!ps.length)return {text:T('بيانات اللاعبين تُحمّل الآن، اسألني بعد لحظات ⚽','Player data is loading — ask again in a moment ⚽'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
-  var pool2=ps.filter(function(p){return !p.injured;}).slice().sort(function(a,b){return b.pts-a.pts;});
-  var need={'دفاع':+fm[1],'وسط':+fm[2],'هجوم':+fm[3]};
+  var _flg=lg?lg[1].replace('الدوري ','').replace('دوري ',''):fantasyLeague;var pool2=ps.filter(function(p){return !p.injured&&p.league===_flg;}).slice().sort(function(a,b){return b.pts-a.pts;});
+  if(!pool2.length)return {text:T('لا بيانات فانتازي محمّلة لهذا الدوري بعد ⚽ اختر دورياً من أقسام الفانتازي الستة.','No fantasy data loaded for that league yet ⚽'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};var need={'دفاع':+fm[1],'وسط':+fm[2],'هجوم':+fm[3]};
   var xi=['🧤 '+T('حارس: ','GK: ')+(pool2.filter(function(p){return p.pos==='حارس';})[0]||{}).name];
   ['دفاع','وسط','هجوم'].forEach(function(pos){xi.push(pos+': '+pool2.filter(function(p){return p.pos===pos;}).slice(0,need[pos]).map(function(p){return p.name;}).join('، '));});
   return {text:T('🏆 أفضل تشكيلة ','🏆 Best XI ')+fm[1]+'-'+fm[2]+'-'+fm[3]+T(' من البيانات الحية (بدون مصابين):',' from live data (no injured players):')+'\n'+xi.join('\n')+'\n'+T('👑 الكابتن: ','👑 Captain: ')+pool2[0].name,actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
  }
  if(aiHas(q,['هداف'])&&lg){
   var suf=lg[1].replace('الدوري ','').replace('دوري ','');
-  var lp=ps.filter(function(p){return p.team.indexOf(suf)>=0;}).sort(function(a,b){return b.goals-a.goals;}).slice(0,5);
+  var lp=ps.filter(function(p){return p.league===suf;}).sort(function(a,b){return b.goals-a.goals;}).slice(0,5);
   if(!lp.length)return {text:T('لا بيانات لاعبين محمّلة لهذا الدوري بعد في الفانتازي، جرّب بعد لحظات أو افتح تشكيلتي ⚽','No player data loaded for that league yet — try again shortly ⚽'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};return {text:T('⚽ هدافو ','⚽ Top scorers: ')+lg[1]+':\n'+lp.map(function(p,i){return (i+1)+'. '+p.name+' ('+p.team+') — ⚽ '+p.goals+' · 🎯 '+p.assists+(p.injured?T(' · 🤕 مصاب',' · 🤕 injured'):'');}).join('\n'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
  }
  // كابتن / تشكيلة مقترحة
  if(aiHas(q,['كابتن','اختار كابتن','من الكابتن','captain','skipper','تشكيله مقترحه','تشكيلة مقترحة','اقترح تشكيل','افضل تشكيلة','تشكيلة افضل','افضل تشكيل','best xi','suggest a team'])){
   if(!ps.length)return {text:T('بيانات اللاعبين تُحمّل الآن، افتح تشكيلتي لحظة ثم اسألني مجدداً ⚽','Player data is loading — open My Squad for a moment, then ask again ⚽'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
-  var pool=ps.filter(function(p){return !p.injured&&p.pos!=='حارس';}).slice().sort(function(a,b){return b.pts-a.pts;});
-  var cap=pool[0], vice=pool[1];
+  var _flg2=lg?lg[1].replace('الدوري ','').replace('دوري ',''):fantasyLeague;var pool=ps.filter(function(p){return !p.injured&&p.pos!=='حارس'&&p.league===_flg2;}).slice().sort(function(a,b){return b.pts-a.pts;});
+  if(pool.length<2)return {text:T('لا بيانات فانتازي محمّلة لهذا الدوري بعد ⚽','No fantasy data loaded for that league yet ⚽'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};var cap=pool[0], vice=pool[1];
   var pick=function(pos,n){return pool.filter(function(p){return p.pos===pos;}).slice(0,n).map(function(p){return p.name;}).join('، ');};
   return {text:T('👑 كابتن مقترح من البيانات الحية: ','👑 Suggested captain from live data: ')+cap.name+' ('+cap.team+' · '+cap.pts+T(' هدف',' pts')+')\n'+T('نائب الكابتن: ','Vice-captain: ')+vice.name+'\n'+T('نواة تشكيلة قوية — هجوم: ','Strong core — Forwards: ')+pick('هجوم',2)+'\n'+T('وسط: ','Midfield: ')+pick('وسط',3)+'\n'+T('دفاع: ','Defence: ')+pick('دفاع',2),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
  }
@@ -1201,7 +1211,7 @@ function aiAnswerOne(raw){
  if(aiHas(q,['افضل لاعب','أفضل لاعب','افضل اللاعبين','top player','best player','top scorer','top fantasy','mejores del fantasy','meilleurs joueurs','melhores do fantasy','الاكثر تسجيلا','الأكثر تسجيلا','most goals'])||(aiHas(q,['هداف'])&&!namedAll.length)){
   if(!ps.length)return {text:T('بيانات اللاعبين تُحمّل الآن، اسألني بعد لحظات ⚽','Player data is loading — ask again in a moment ⚽'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
   var byGoals=aiHas(q,['هداف','scorer']);
-  var top=ps.slice().sort(function(a,b){return byGoals?(b.goals-a.goals):(b.pts-a.pts);}).slice(0,5);
+  var _flg3=lg?lg[1].replace('الدوري ','').replace('دوري ',''):fantasyLeague;var top=ps.filter(function(p){return p.league===_flg3;}).sort(function(a,b){return byGoals?(b.goals-a.goals):(b.pts-a.pts);}).slice(0,5);
   return {text:T(byGoals?'⚽ الأكثر تسجيلاً في بيانات الفانتازي:':'🏆 الأعلى نقاطاً في الفانتازي الآن:',byGoals?'⚽ Top scorers in fantasy data:':'🏆 Top fantasy scorers right now:')+'\n'+top.map(function(p,i){return (i+1)+'. '+p.name+' ('+p.team+') — ⚽ '+p.goals+' · 🎯 '+p.assists+' · '+p.pts+T(' هدف',' pts')+(p.injured?T(' · 🤕 مصاب',' · 🤕 injured'):'');}).join('\n'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
  }
  // حالة لاعب بالاسم
@@ -1247,7 +1257,7 @@ function aiAnswer(raw){
    var acts=[];rs.forEach(function(r){(r.actions||[]).forEach(function(a){if(!acts.some(function(x){return x.label===a.label;}))acts.push(a);});});
    var out={text:rs.map(function(r){return r.text;}).join('\n\n'),actions:acts};
    var st=rs.filter(function(r){return r.standings;})[0];if(st)out.standings=st.standings;
-   var nw=rs.filter(function(r){return r.news;})[0];if(nw)out.news=true;
+   var nw=rs.filter(function(r){return r.news;})[0];if(nw){out.news=true;out.newsLeague=nw.newsLeague;}
    return out;
   }
  }
@@ -1270,7 +1280,7 @@ function aiAsk(q){
   if(window.fetchStandings)fetchStandings(code).then(show);else show();
  }
  if(r.news){
-  fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=5').then(function(x){return x.json();}).then(function(d){
+  fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+(r.newsLeague?r.newsLeague[0]:'eng.1')+'/news?limit=5').then(function(x){return x.json();}).then(function(d){
    var arts=(d.articles||[]).slice(0,5);
    bubble.textContent=r.text+(arts.length?'\n'+arts.map(function(a){return '• '+a.headline;}).join('\n'):'\nلا عناوين متاحة الآن.');
   }).catch(function(){bubble.textContent=r.text+'\nتعذر جلب العناوين الآن، افتح قسم الأخبار.';});

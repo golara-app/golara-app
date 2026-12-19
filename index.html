@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b18"><title>GOLARA — علّق، توقّع، واكسب</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="logo.svg" type="image/svg+xml">
-<meta http-equiv="Content-Security-Policy" content="media-src data:; connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com https://site.api.espn.com https://www.skynewsarabia.com https://rss.dw.com https://www.hespress.com https://www.annahar.com https://as.com https://api.rss2json.com https://api.allorigins.win https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com wss://*.firebaseio.com">
+<meta http-equiv="Content-Security-Policy" content="media-src data:; connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com https://site.api.espn.com https://www.skynewsarabia.com https://rss.dw.com https://www.hespress.com https://www.annahar.com https://as.com https://api.rss2json.com https://api.allorigins.win https://corsproxy.link https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com wss://*.firebaseio.com">
 <script>
 /* المظهر: داكن / فاتح / تلقائي حسب الجهاز — يُطبق قبل أول رسم فلا وميض */
 (function(){
@@ -1108,7 +1108,7 @@ var NEWS_SEARCH_TERMS={
  'الدوري التركي':'الدوري التركي غلطة سراي فنربخشة بشكتاش',
  'الدوري الاسكتلندي':'الدوري الاسكتلندي سلتيك رينجرز Celtic Rangers',
  'الدوري البلجيكي':'الدوري البلجيكي كلوب بروج أندرلخت جينك',
- 'تشامبيونشيب إنجلترا':'تشامبيونشيب إنجلترا EFL Championship ليستر ساوثهامبتون',
+ 'تشامبيونشيب إنجلترا':'دوري الدرجة الأولى الإنجليزي تشامبيونشيب ليستر سيتي ساوثهامبتون ريكسهام',
  'الدوري الأمريكي':'الدوري الأمريكي MLS إنتر ميامي Inter Miami',
  'الدوري المكسيكي':'الدوري المكسيكي Liga MX كلوب أمريكا تشيفاس',
  'الدوري البرازيلي':'الدوري البرازيلي فلامنغو بالميراس كورينثيانز',
@@ -1367,12 +1367,17 @@ function newsParseRss(xml,source,opts){
   if(!img){var imEl=it.getElementsByTagName('img')[0];if(imEl)img=imEl.getAttribute('src')||'';}
   if(!img){var m=rawDesc.match(/<img[^>]+src=["']([^"']+)["']/i);if(m)img=m[1];}
   var dc=it.getElementsByTagName('dc:date')[0];
+  var nsrc=it.getElementsByTagName('News:Source')[0]||it.getElementsByTagName('source')[0];
+  var nimg=it.getElementsByTagName('News:Image')[0];
+  if(!img&&nimg)img=nimg.textContent.trim().replace('http://','https://');
+  var hrefRaw=get('link'),href=hrefRaw;
+  var um=hrefRaw.match(/[?&]url=([^&]+)/);if(um){try{href=decodeURIComponent(um[1]);}catch(e){}}
   var headline=newsStripHtml(get('title')),desc=newsStripHtml(rawDesc);
   if(desc.length>220)desc=desc.slice(0,220)+'…';
   if(!headline)continue;
-  items.push({headline:headline,desc:desc,img:newsHiRes(img),href:get('link'),
+  items.push({headline:headline,desc:desc,img:newsHiRes(img),href:href,
    published:get('pubDate')||(dc?dc.textContent.trim():'')||get('date'),
-   source:source,league:newsClassify(headline,desc)||'كرة القدم'});
+   source:(nsrc?nsrc.textContent.trim():'')||source,league:newsClassify(headline,desc)||'كرة القدم'});
  }
  return items;
 }
@@ -1413,41 +1418,52 @@ function newsParseRssJson(d,source,opts){
 var _newsSuppCache={};
 function fetchNewsSupplement(lang,query,leagueLabel){
  var L=lang==='ur'?'en':lang;
- var cfg={ar:['ar','SA','SA:ar'],en:['en','US','US:en'],es:['es','ES','ES:es'],fr:['fr','FR','FR:fr'],pt:['pt-BR','BR','BR:pt-419']}[L]||['en','US','US:en'];
+ var cfg={ar:['ar','SA','SA:ar','ar-SA'],en:['en','US','US:en','en-US'],es:['es','ES','ES:es','es-ES'],fr:['fr','FR','FR:fr','fr-FR'],pt:['pt-BR','BR','BR:pt-419','pt-BR']}[L]||['en','US','US:en','en-US'];
  var key=L+'|'+query,c=_newsSuppCache[key];
- if(c&&Date.now()-c.t<(c.items.length?300000:120000))
+ if(c&&Date.now()-c.t<(c.items.length?300000:60000))
   return Promise.resolve(c.items.map(function(a){return Object.assign({},a,{league:leagueLabel});}));
- var rss='https://news.google.com/rss/search?q='+encodeURIComponent(query)+'&hl='+cfg[0]+'&gl='+cfg[1]+'&ceid='+cfg[2];
- function shape(items){
-  return newsDedupe(items).filter(function(a){return a.headline&&a.href;}).slice(0,20)
-   .map(function(a){return Object.assign({},a,{league:leagueLabel});});
+ var googleRss='https://news.google.com/rss/search?q='+encodeURIComponent(query)+'&hl='+cfg[0]+'&gl='+cfg[1]+'&ceid='+cfg[2];
+ var bingRss='https://www.bing.com/news/search?q='+encodeURIComponent(query)+'&format=rss&setlang='+cfg[3];
+ function fromJson(rss){
+  return newsFetchJson('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss),6000)
+   .then(function(d){
+    if(!d||d.status!=='ok'||!d.items||!d.items.length)throw new Error('rss2json empty');
+    return d.items.map(function(a){var sp=newsSplitSource(a.title||'');
+     var href=a.link||'',um=href.match(/[?&]url=([^&]+)/);
+     if(um){try{href=decodeURIComponent(um[1]);}catch(e){}}
+     return {headline:sp[0],desc:newsStripHtml(a.description||''),img:newsHiRes(a.thumbnail||''),
+      href:href,published:a.pubDate||'',source:sp[1],league:leagueLabel};});
+   });
  }
- var job=newsFetchJson('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss),8000)
-  .then(function(d){
-   if(!d||d.status!=='ok'||!d.items||!d.items.length)throw new Error('rss2json empty');
-   return d.items.map(function(a){var sp=newsSplitSource(a.title||'');
-    return {headline:sp[0],desc:newsStripHtml(a.description||''),img:newsHiRes(a.thumbnail||''),
-     href:a.link||'',published:a.pubDate||'',source:sp[1],league:leagueLabel};});
-  })
-  .catch(function(){
-   return newsFetchText('https://api.allorigins.win/raw?url='+encodeURIComponent(rss),8000)
-    .then(function(xml){
-     return newsParseRss(xml,'Google News',{}).map(function(a){
-      var sp=newsSplitSource(a.headline);a.headline=sp[0];a.source=sp[1];a.desc='';return a;});
-    });
-  })
-  .catch(function(){
-   return newsFetchJson('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss),8000)
-    .then(function(d){
-     if(!d||d.status!=='ok'||!d.items||!d.items.length)throw new Error('rss2json retry empty');
-     return d.items.map(function(a){var sp=newsSplitSource(a.title||'');
-      return {headline:sp[0],desc:newsStripHtml(a.description||''),img:newsHiRes(a.thumbnail||''),
-       href:a.link||'',published:a.pubDate||'',source:sp[1],league:leagueLabel};});
-    });
+ function fromXml(url,sourceName){
+  return newsFetchText(url,6000).then(function(xml){
+   return newsParseRss(xml,sourceName,{}).map(function(a){
+    if(sourceName==='Google News'){var sp=newsSplitSource(a.headline);a.headline=sp[0];if(a.source==='Google News')a.source=sp[1];a.desc='';}
+    a.league=leagueLabel;return a;});
   });
- return job.then(function(items){
-  var out=shape(items);_newsSuppCache[key]={t:Date.now(),items:out};return out;
- }).catch(function(){_newsSuppCache[key]={t:Date.now(),items:[]};return [];});
+ }
+ /* بدائل متوازية لا متسلسلة: rss2json يرد 429 على Google News وallorigins يتجاوز
+    مهلة التجميع، فكان المكمل يضيع. Bing News عبر corsproxy.link (CORS *) أثبت حياً
+    للدوريات العشرين، وrss2json يعمل مع Bing، وGoogle بديل ثالث ورابع. */
+ var attempts=[
+  fromXml('https://corsproxy.link/?'+encodeURIComponent(bingRss),'Bing News'),
+  fromJson(bingRss),
+  fromJson(googleRss),
+  fromXml('https://api.allorigins.win/raw?url='+encodeURIComponent(googleRss),'Google News')
+ ];
+ return new Promise(function(resolve){
+  var groups=[],done=0,settled=false;
+  var timer=setTimeout(finish,6500);
+  function merged(){return newsDedupe([].concat.apply([],groups)).filter(function(a){return a.headline&&a.href;}).slice(0,20);}
+  function finish(){
+   if(settled)return;settled=true;clearTimeout(timer);
+   var out=merged();_newsSuppCache[key]={t:Date.now(),items:out};resolve(out);
+  }
+  attempts.forEach(function(job){
+   Promise.resolve(job).then(function(items){if(items&&items.length)groups.push(items);},function(){})
+    .then(function(){done++;if(merged().length>=8||done>=attempts.length)finish();});
+  });
+ });
 }
 window.fetchNewsSupplement=fetchNewsSupplement;
 function newsClubQuery(club,lang){return lang==='ar'?club+' كرة القدم':(newsClubEnName(club)||club)+' football';}
@@ -1517,26 +1533,8 @@ function newsSplitSource(title){
 function fetchGnewsNews(lang,filter){
  var cfg=NEWS_GNEWS[lang];if(!cfg)return Promise.reject(new Error('no gnews lang'));
  var q=cfg.q[filter]||((NEWS_SEARCH_TERMS[filter]||'football')+' '+(cfg.football||'football'));
- var rss='https://news.google.com/rss/search?q='+encodeURIComponent(q)+'&hl='+cfg.hl+'&gl='+cfg.gl+'&ceid='+cfg.ceid;
- var viaJson=newsFetchJson('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss),8000).then(function(d){
-   if(d.status!=='ok'||!d.items||!d.items.length)throw new Error('rss2json empty');
-   return d.items.map(function(a){var sp=newsSplitSource(a.title||'');
-    return {headline:sp[0],desc:'',img:newsHiRes(a.thumbnail||''),href:a.link||'',published:a.pubDate||'',source:sp[1],league:filter};})
-    .filter(function(a){return a.headline&&a.href;});
-  });
- return viaJson.catch(function(){
-  return newsFetchText('https://api.allorigins.win/raw?url='+encodeURIComponent(rss),8000).then(function(xml){
-    var doc=new DOMParser().parseFromString(xml,'text/xml');
-    var nodes=doc.querySelectorAll('item'),items=[];
-    for(var i=0;i<nodes.length;i++){
-     var it=nodes[i],get=function(tag){var el=it.querySelector(tag);return el?el.textContent.trim():'';};
-     var sp=newsSplitSource(get('title'));
-     if(sp[0])items.push({headline:sp[0],desc:'',img:'',href:get('link'),published:get('pubDate'),source:sp[1],league:filter});
-    }
-    if(!items.length)throw new Error('gnews empty');
-    return items;
-   });
- });
+ return fetchNewsSupplement(lang,q,filter).then(function(items){
+  if(!items.length)throw new Error('gnews empty');return items;});
 }
 function fetchEnglishNews(filter,onPartial){
  var dw=filter==='الرئيسية'

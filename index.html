@@ -288,6 +288,9 @@ nav button{flex:1 0 62px;min-width:62px}
 <div class="set-row"><span>تنبيهات قبل الملعب</span><label class="switch"><input type="checkbox" id="setMatchNotif" checked onchange="saveSetting('match-notif',this.checked);toast(this.checked?'فعّلنا تنبيهات الملعب 🔔':'أوقفنا تنبيهات الملعب')"><i></i></label></div>
 <div class="set-row"><span>اللغة</span><select id="setLang" style="width:auto;margin:0;padding:8px 12px" onchange="setLanguage(this.value)"><option value="ar">العربية</option><option value="en">English</option><option value="ur">اردو</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option></select></div>
 <div class="set-row"><span>المظهر</span><div class="theme-seg" role="group" aria-label="المظهر"><button type="button" data-theme-mode="dark" onclick="setTheme('dark')">🌙 داكن</button><button type="button" data-theme-mode="light" onclick="setTheme('light')">☀️ فاتح</button><button type="button" data-theme-mode="auto" onclick="setTheme('auto')">🔄 تلقائي</button></div></div>
+<div class="set-row"><span>🔊 أصوات GOLARA</span><label class="switch"><input type="checkbox" id="setSound" checked onchange="setSoundEnabled(this.checked)"><i></i></label></div>
+<div class="set-row"><span>مستوى الصوت</span><input type="range" id="setSoundVol" min="0" max="100" value="35" style="flex:1;max-width:200px" onchange="setSoundVolume(this.value/100)"></div>
+<div class="set-row"><span>تجربة الأصوات</span><button type="button" class="big-btn" style="width:auto;margin:0;padding:8px 16px" onclick="testGolaraSounds()">▶️ اسمعها</button></div>
 <div class="set-row"><span>فريق قلبي</span><select id="favTeam" style="width:auto;margin:0;padding:8px 12px" onchange="saveFav(this.value)"></select></div>
 </div>
 <p class="note">GOLARA v1.0 — صُنع لمشجعي كرة القدم على Pi Network</p></section>
@@ -351,6 +354,8 @@ var _NEWS_I18N={"en": {"الأخبار": "News", "📰 أخبار الملعب":
 var _HOME_I18N={en:{'الرئيسية':'Home','لا مباراة مباشرة الآن':'No live match right now','أقرب مباراة قادمة':'Next upcoming match','اختر دورياً لعرض جدول ترتيبه فقط':'Choose a league to see its standings only'},ur:{'الرئيسية':'مرکزی صفحہ','لا مباراة مباشرة الآن':'ابھی کوئی لائیو میچ نہیں','أقرب مباراة قادمة':'اگلا آنے والا میچ','اختر دورياً لعرض جدول ترتيبه فقط':'صرف اس کی درجہ بندی دیکھنے کے لیے لیگ منتخب کریں'},es:{'الرئيسية':'Inicio','لا مباراة مباشرة الآن':'No hay partidos en vivo ahora','أقرب مباراة قادمة':'Próximo partido','اختر دورياً لعرض جدول ترتيبه فقط':'Elige una liga para ver solo su clasificación'},fr:{'الرئيسية':'Accueil','لا مباراة مباشرة الآن':'Aucun match en direct pour le moment','أقرب مباراة قادمة':'Prochain match','اختر دورياً لعرض جدول ترتيبه فقط':'Choisissez un championnat pour voir uniquement son classement'},pt:{'الرئيسية':'Início','لا مباراة مباشرة الآن':'Nenhum jogo ao vivo agora','أقرب مباراة قادمة':'Próximo jogo','اختر دورياً لعرض جدول ترتيبه فقط':'Escolha uma liga para ver apenas a sua classificação'}};
 Object.keys(_HOME_I18N).forEach(function(k){I18N_DICT[k]=Object.assign(I18N_DICT[k]||{},_HOME_I18N[k]);});
 var _THEME_I18N={en:{'المظهر':'Appearance','🌙 داكن':'🌙 Dark','☀️ فاتح':'☀️ Light','🔄 تلقائي':'🔄 Auto','🌙 المظهر الداكن':'🌙 Dark mode'},ur:{'المظهر':'تھیم','🌙 داكن':'🌙 تاریک','☀️ فاتح':'☀️ روشن','🔄 تلقائي':'🔄 خودکار','🌙 المظهر الداكن':'🌙 تاریک تھیم'},es:{'المظهر':'Apariencia','🌙 داكن':'🌙 Oscuro','☀️ فاتح':'☀️ Claro','🔄 تلقائي':'🔄 Automático','🌙 المظهر الداكن':'🌙 Modo oscuro'},fr:{'المظهر':'Apparence','🌙 داكن':'🌙 Sombre','☀️ فاتح':'☀️ Clair','🔄 تلقائي':'🔄 Auto','🌙 المظهر الداكن':'🌙 Mode sombre'},pt:{'المظهر':'Aparência','🌙 داكن':'🌙 Escuro','☀️ فاتح':'☀️ Claro','🔄 تلقائي':'🔄 Automático','🌙 المظهر الداكن':'🌙 Modo escuro'}};
+var _SND_I18N={en:{'🔊 أصوات GOLARA':'🔊 GOLARA sounds','مستوى الصوت':'Sound level','تجربة الأصوات':'Try the sounds','▶️ اسمعها':'▶️ Listen','🔊 تشغيل الصوت':'🔊 Sound on','🔇 كتم الصوت':'🔇 Mute'},ur:{'🔊 أصوات GOLARA':'🔊 GOLARA آوازیں','مستوى الصوت':'آواز کی سطح','تجربة الأصوات':'آوازیں آزمائیں','▶️ اسمعها':'▶️ سنیں','🔊 تشغيل الصوت':'🔊 آواز چالو','🔇 كتم الصوت':'🔇 خاموش'},es:{'🔊 أصوات GOLARA':'🔊 Sonidos GOLARA','مستوى الصوت':'Nivel de sonido','تجربة الأصوات':'Probar sonidos','▶️ اسمعها':'▶️ Escuchar','🔊 تشغيل الصوت':'🔊 Activar sonido','🔇 كتم الصوت':'🔇 Silenciar'},fr:{'🔊 أصوات GOLARA':'🔊 Sons GOLARA','مستوى الصوت':'Niveau sonore','تجربة الأصوات':'Essayer les sons','▶️ اسمعها':'▶️ Écouter','🔊 تشغيل الصوت':'🔊 Activer le son','🔇 كتم الصوت':'🔇 Couper le son'},pt:{'🔊 أصوات GOLARA':'🔊 Sons GOLARA','مستوى الصوت':'Nível do som','تجربة الأصوات':'Testar sons','▶️ اسمعها':'▶️ Ouvir','🔊 تشغيل الصوت':'🔊 Ligar som','🔇 كتم الصوت':'🔇 Silenciar'}};
+Object.keys(_SND_I18N).forEach(function(k){I18N_DICT[k]=Object.assign(I18N_DICT[k]||{},_SND_I18N[k]);});
 Object.keys(_THEME_I18N).forEach(function(k){I18N_DICT[k]=Object.assign(I18N_DICT[k]||{},_THEME_I18N[k]);});
 function i18nTranslateText(txt){
  if(currentLang==='ar'||!txt)return txt;
@@ -459,6 +464,60 @@ var goalBal=Number(localStorage.getItem('twelve-goal')||250);if(!isFinite(goalBa
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function jsq(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
 var _toastTimer=null;function toast(t){var el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(_toastTimer);_toastTimer=setTimeout(function(){el.style.display='none'},3200);}
+
+/* ===== أصوات GOLARA الخاصة: مولّدة برمجياً بـWebAudio، أصلية دون ملفات أو حقوق ===== */
+var _sndCtx=null,_sndMaster=null,_sndUnlocked=false;
+var _sndOn=localStorage.getItem('golara-sound')!=='0';
+var _sndVol=parseFloat(localStorage.getItem('golara-sound-vol'));if(!isFinite(_sndVol))_sndVol=0.35;_sndVol=Math.max(0,Math.min(1,_sndVol));
+function sndInit(){if(_sndCtx)return true;var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+ _sndCtx=new AC();_sndMaster=_sndCtx.createGain();_sndMaster.gain.value=_sndVol*0.5;
+ var comp=_sndCtx.createDynamicsCompressor();_sndMaster.connect(comp);comp.connect(_sndCtx.destination);return true;}
+function sndUnlock(){_sndUnlocked=true;if(_sndOn&&sndInit()&&_sndCtx.state==='suspended')_sndCtx.resume();}
+['pointerdown','keydown','touchstart'].forEach(function(ev){document.addEventListener(ev,sndUnlock,{passive:true});});
+function sndTone(freq,t0,dur,type,vol,slideTo){var o=_sndCtx.createOscillator(),g=_sndCtx.createGain();
+ o.type=type||'sine';o.frequency.setValueAtTime(freq,t0);
+ if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+ g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol||0.5,t0+0.015);
+ g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(_sndMaster);o.start(t0);o.stop(t0+dur+0.05);}
+function sndNoise(t0,dur,vol,fc){var len=Math.floor(_sndCtx.sampleRate*dur),buf=_sndCtx.createBuffer(1,len,_sndCtx.sampleRate),d=buf.getChannelData(0);
+ for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+ var src=_sndCtx.createBufferSource();src.buffer=buf;var f=_sndCtx.createBiquadFilter();f.type='bandpass';f.frequency.value=fc||1200;f.Q.value=0.7;
+ var g=_sndCtx.createGain();g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.08);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+ src.connect(f);f.connect(g);g.connect(_sndMaster);src.start(t0);}
+function sndWhistle(t0,blasts){for(var i=0;i<blasts;i++){var t=t0+i*0.22;
+ var o=_sndCtx.createOscillator(),g=_sndCtx.createGain(),lfo=_sndCtx.createOscillator(),lg=_sndCtx.createGain();
+ o.type='square';o.frequency.value=2200;lfo.frequency.value=38;lg.gain.value=260;lfo.connect(lg);lg.connect(o.frequency);
+ var f=_sndCtx.createBiquadFilter();f.type='bandpass';f.frequency.value=2200;f.Q.value=6;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.16,t+0.02);g.gain.setValueAtTime(0.16,t+0.13);g.gain.exponentialRampToValueAtTime(0.0001,t+0.17);
+ o.connect(f);f.connect(g);g.connect(_sndMaster);o.start(t);lfo.start(t);o.stop(t+0.2);lfo.stop(t+0.2);}}
+var GOLARA_SOUNDS={
+ click:function(t){sndTone(880,t,0.07,'triangle',0.18,660);},
+ news:function(t){sndTone(659,t,0.16,'sine',0.35);sndTone(988,t+0.13,0.24,'sine',0.35);},
+ success:function(t){[523,659,784,1047].forEach(function(f,i){sndTone(f,t+i*0.09,0.28,'triangle',0.32);});sndNoise(t+0.1,0.35,0.05,3000);},
+ kick:function(t){sndTone(392,t,0.14,'triangle',0.35);sndTone(587,t+0.1,0.14,'triangle',0.35);sndTone(880,t+0.2,0.32,'sine',0.4);},
+ varOpen:function(t){sndTone(440,t,0.12,'sine',0.3);sndTone(440,t+0.16,0.12,'sine',0.3);sndTone(659,t+0.32,0.3,'triangle',0.35);},
+ goal:function(t){sndNoise(t,1.5,0.5,900);sndNoise(t+0.15,1.3,0.35,1600);
+  [523,659,784,1047,784,1047].forEach(function(f,i){sndTone(f,t+0.05+i*0.14,0.34,'triangle',0.3);});sndWhistle(t+0.9,1);},
+ whistleStart:function(t){sndWhistle(t,1);},
+ whistleEnd:function(t){sndWhistle(t,3);}
+};
+function playSound(name){if(!_sndOn||!_sndUnlocked||!GOLARA_SOUNDS[name])return false;
+ if(!sndInit())return false;if(_sndCtx.state==='suspended')_sndCtx.resume();
+ try{GOLARA_SOUNDS[name](_sndCtx.currentTime+0.02);return true;}catch(e){return false;}}
+function syncSoundUI(){var c=document.getElementById('setSound');if(c)c.checked=_sndOn;
+ var v=document.getElementById('setSoundVol');if(v)v.value=Math.round(_sndVol*100);}
+function setSoundEnabled(on){_sndOn=!!on;localStorage.setItem('golara-sound',_sndOn?'1':'0');syncSoundUI();
+ if(_sndOn){sndUnlock();playSound('success');}toast(_sndOn?'🔊 أصوات GOLARA مفعّلة':'🔇 كتمنا أصوات GOLARA');}
+function setSoundVolume(v){_sndVol=Math.max(0,Math.min(1,Number(v)||0));localStorage.setItem('golara-sound-vol',_sndVol);
+ if(_sndMaster)_sndMaster.gain.value=_sndVol*0.5;syncSoundUI();sndUnlock();playSound('click');}
+function testGolaraSounds(){sndUnlock();if(!_sndOn){toast('🔇 الأصوات مكتومة — فعّلها أولاً');return;}
+ ['whistleStart','goal','news','success','varOpen'].forEach(function(n,i){setTimeout(function(){playSound(n);},i*1100);});
+ toast('🔊 صافرة، هتاف هدف، خبر، نجاح، VAR');}
+document.addEventListener('DOMContentLoaded',syncSoundUI);
+/* نقرة خفيفة للأزرار الرئيسية فقط */
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('nav button,.big-btn,.theme-seg button'):null;
+ if(b)playSound('click');},true);
+
 function openSheet(id){closeSheets();document.getElementById(id).style.display='flex';
  if(id==='notifSheet'){document.getElementById('notifDot').style.display='none';}}
 function closeSheets(){['matchSheet','commentSheet','notifSheet','tipSheet','legalSheet','loginSheet'].forEach(function(s){document.getElementById(s).style.display='none';});}
@@ -621,10 +680,10 @@ function predict(btn,i,j){var m=MATCHES.filter(function(x){return String(x.id)==
  Array.prototype.forEach.call(btn.parentNode.children,function(b){b.className='';});btn.className='on';
  var first=localStorage.getItem('twelve-pred-'+i)===null;
  localStorage.setItem('twelve-pred-'+i,j);
- toast(first?'سجّلنا توقعك 🎯 إذا صحّت النتيجة تكسب +10 أهداف و+5 KICK':'عدّلنا توقعك 🎯');
+ playSound('success');toast(first?'سجّلنا توقعك 🎯 إذا صحّت النتيجة تكسب +10 أهداف و+5 KICK':'عدّلنا توقعك 🎯');
  syncProfile();renderPredict();
 }
-function awardPredictions(){var gained=0;MATCHES.forEach(function(m){if(!m.done)return;var sv=localStorage.getItem('twelve-pred-'+m.id);if(sv===null||localStorage.getItem('twelve-awarded-'+m.id))return;var r=Number(m.hs)>Number(m.as)?0:(Number(m.hs)==Number(m.as)?1:2);localStorage.setItem('twelve-awarded-'+m.id,'1');if(Number(sv)===r)gained++;});if(gained){pts+=gained*10;goalBal+=gained*5;localStorage.setItem('twelve-pts',pts);localStorage.setItem('twelve-goal',goalBal);syncWallet();syncProfile();toast('🏆 صحّت '+gained+' من توقعاتك: +'+(gained*10)+' هدفاً و+'+(gained*5)+' KICK');}}
+function awardPredictions(){var gained=0;MATCHES.forEach(function(m){if(!m.done)return;var sv=localStorage.getItem('twelve-pred-'+m.id);if(sv===null||localStorage.getItem('twelve-awarded-'+m.id))return;var r=Number(m.hs)>Number(m.as)?0:(Number(m.hs)==Number(m.as)?1:2);localStorage.setItem('twelve-awarded-'+m.id,'1');if(Number(sv)===r)gained++;});if(gained){pts+=gained*10;goalBal+=gained*5;localStorage.setItem('twelve-pts',pts);localStorage.setItem('twelve-goal',goalBal);syncWallet();syncProfile();playSound('kick');toast('🏆 صحّت '+gained+' من توقعاتك: +'+(gained*10)+' هدفاً و+'+(gained*5)+' KICK');}}
 
 /* ===== فانتازي على فكرة FPL: 15 لاعباً، خطط معروفة، كابتن ونائب، بدلاء ===== */
 var FORMATIONS={'4-4-2':[4,4,2],'4-3-3':[4,3,3],'3-5-2':[3,5,2],'3-4-3':[3,4,3],'5-3-2':[5,3,2],'5-4-1':[5,4,1],'4-5-1':[4,5,1]};
@@ -1267,7 +1326,7 @@ function processNewsResult(v,lang,filter,allowAlert){
   var now=Date.now();fresh.forEach(function(a){_newsNewIds[newsItemId(a)]=now;});
   renderNewsItems(v,lang,true);
   if(newsIsOpen())clearNewsUnread();
-  else{_newsUnread+=fresh.length;updateNewsBadge();if(allowAlert)showNewsAlert(fresh[0],lang);}
+  else{_newsUnread+=fresh.length;updateNewsBadge();if(allowAlert){showNewsAlert(fresh[0],lang);playSound('news');}}
  }else if(baseline||sig!==_newsSignature[key]||Object.keys(_newsNewIds).some(function(id){return Date.now()-_newsNewIds[id]>600000;})){
   renderNewsItems(v,lang,true);
  }else if(newsIsOpen()){
@@ -1373,6 +1432,13 @@ function loadLiveScores(){
   var list=[].concat.apply([],all);
   if(list.length){
    var prio={'eng.1':1,'esp.1':2,'ita.1':3,'ger.1':4,'fra.1':5,'ksa.1':6};list=list.filter(function(m){return !m.done;});list.sort(function(a,b){return ((prio[a.leagueCode]||99)-(prio[b.leagueCode]||99))||(b.live-a.live);});
+   (function(){try{var fav=localStorage.getItem('twelve-fav');var old={};MATCHES.forEach(function(m){old[m.id]=m;});
+ list.forEach(function(m){var o=old[m.id];if(!o)return;
+  var followed=(_centreId&&String(m.id)===_centreId)||(fav&&(m.home===fav||m.away===fav))||currentRoom===(m.home+' × '+m.away);
+  if(!followed)return;
+  if(m.live&&(Number(m.hs)+Number(m.as))>(Number(o.hs)+Number(o.as)))playSound('goal');
+  else if(m.live&&!o.live&&!o.done)playSound('whistleStart');
+  else if(m.done&&o.live)playSound('whistleEnd');});}catch(e){}})();
    MATCHES=list.slice(0,120);var _next=list.filter(function(m){return !m.live&&!m.done;}).sort(function(a,b){return a.ts-b.ts;})[0];if(_next&&MATCHES.indexOf(_next)<0)MATCHES.push(_next);var _oldRooms=ROOMS;ROOMS={};MATCHES.forEach(function(m){var k=m.home+' × '+m.away;ROOMS[k]=_oldRooms[k]||[];});if((!currentRoom||!ROOMS[currentRoom])&&MATCHES.length)currentRoom=MATCHES[0].home+' × '+MATCHES[0].away;
    awardPredictions();renderMatches();renderPredict();renderRooms();renderCommentators();fillFavTeams();syncProfile();
    var live=MATCHES.filter(function(m){return m.live;}).length;
@@ -1747,6 +1813,15 @@ function aiAnswerOne(raw){
  var ms=(typeof MATCHES!=='undefined'?MATCHES:[]), ps=(typeof PLAYERS!=='undefined'?PLAYERS:[]);
  var lg=aiLeague(q);
  if(aiHas(q,['طقس','weather','عاصمه','عاصمة','سياسه','سياسة','اقتصاد','دولار','bitcoin','بيتكوين','بايثون','python','اطبخ','طبخ','وصفه','قصيده','قصيدة','فيلم','سياره','سيارة','طيران','احجز','جاذبيه','اينشتاين','رئيس امريكا','سعر الذهب'])||(aiHas(q,['ترجم'])&&!aiHas(q,['لغه التطبيق','لغة التطبيق'])))return {unknown:true,text:T('ما فهمت قصدك بالضبط 🤔 أنا مختص بـGOLARA وكرة القدم داخل التطبيق فقط. تقصد مباريات اليوم، ترتيب دوري، فانتازي، أخبار، ولا حالة لاعب؟ جرّب: «مباريات اليوم»، «ترتيب الدوري الإنجليزي»، «اقترح كابتن»','I specialise in GOLARA and football inside the app only ⚽ Try: today matches, standings, or suggest a captain'),actions:[aiGo('matches',T('افتح الملعب','Open Matches'))]};
+ // الصوت: كتم / تشغيل
+ if(aiHas(q,['صوت','اصوات','أصوات','اكتم','كتم','sound','mute','unmute','volumen','sonido','silencio','sons','muet','som','silêncio','silencio','آواز','خاموش'])&&!aiHas(q,['صوت المشجع','معلق','commentator'])){
+  var _off=aiHas(q,['اكتم','كتم','اطفي','أطفي','وقف الصوت','mute','silencio','muet','silêncio','خاموش','بند']);
+  var _on=aiHas(q,['شغل','شغّل','فعّل','فعل','unmute','sound on','enciende','active','ative','چالو']);
+  var _sacts=[{label:'🔊 تشغيل الصوت',fn:'setSoundEnabled(true)'},{label:'🔇 كتم الصوت',fn:'setSoundEnabled(false)'}];
+  if(_off&&!_on){setSoundEnabled(false);return {text:T('🔇 تم يا تيفو، كتمت أصوات GOLARA. قل «شغّل الصوت» متى ما بغيتها ترجع.','🔇 Done — GOLARA sounds are muted. Say "sound on" to bring them back.'),actions:_sacts};}
+  if(_on){setSoundEnabled(true);return {text:T('🔊 تم يا تيفو، أصوات GOLARA شغالة: صافرة وهتاف هدف وتنبيه خبر. تقدر تضبط مستواها من الإعدادات في بطاقتي.','🔊 Done — GOLARA sounds are on: whistle, goal cheer and news alert. Adjust the level in settings on your card.'),actions:_sacts};}
+  return {text:T('🔊 أصوات GOLARA حالياً '+( _sndOn?'مفعّلة':'مكتومة')+'. قل «اكتم الصوت» أو «شغّل الصوت»، ومستوى الصوت من الإعدادات في بطاقتي.','🔊 GOLARA sounds are currently '+(_sndOn?'on':'muted')+'. Say "mute" or "sound on"; adjust the level in settings.'),actions:_sacts};
+ }
  // المظهر: داكن / فاتح / تلقائي
  if(aiHas(q,['مظهر','دارك','داكن','فاتح','تلقائي','حسب الجهاز','ليلي','نهاري','dark mode','light mode','auto theme','theme','الوضع الليلي','الوضع النهاري','oscuro','sombre','escuro','تاریک','claro','clair','روشن','automático','automatico','خودکار','apariencia','apparence','aparência','تھیم'])){
   var _tm=aiHas(q,['تلقائي','حسب الجهاز','auto','system','النظام','automático','automatico','خودکار'])?'auto':(aiHas(q,['فاتح','نهاري','light','ابيض','أبيض','claro','clair','روشن'])?'light':(aiHas(q,['داكن','دارك','ليلي','dark','oscuro','sombre','escuro','تاریک'])?'dark':null));
@@ -1879,7 +1954,7 @@ var _aiGreeted=false;
 function aiToggle(close){
  var p=document.getElementById('aiPanel');
  if(close){p.className='';return;}
- p.className=p.className==='on'?'':'on';if(p.className==='on')aiSortQuick();
+ p.className=p.className==='on'?'':'on';if(p.className==='on'){aiSortQuick();playSound('varOpen');}
  if(p.className==='on'&&!_aiGreeted){_aiGreeted=true;aiAdd('أهلاً يا تيفو 1️⃣2️⃣ أنا VAR، أجيبك من بيانات التطبيق الحية: المباريات والترتيب والفانتازي والأخبار وKICK. اسألني أو اختر سؤالاً سريعاً تحت 👇','bot',[]);}
 }
 /* ترجمات نصوص المساعد الأساسية للغات الست */

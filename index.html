@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b18"><title>GOLARA — علّق، توقّع، واكسب</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="logo.svg" type="image/svg+xml">
-<meta http-equiv="Content-Security-Policy" content="media-src data:; connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com https://site.api.espn.com https://www.skynewsarabia.com https://rss.dw.com https://www.hespress.com https://www.annahar.com https://as.com https://api.rss2json.com https://api.allorigins.win https://corsproxy.link https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com wss://*.firebaseio.com">
+<meta http-equiv="Content-Security-Policy" content="media-src data:; connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com https://site.api.espn.com https://www.skynewsarabia.com https://rss.dw.com https://www.hespress.com https://www.annahar.com https://as.com https://api.rss2json.com https://api.allorigins.win https://corsproxy.link https://api.coingecko.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com wss://*.firebaseio.com">
 <script>
 /* المظهر: داكن / فاتح / تلقائي حسب الجهاز — يُطبق قبل أول رسم فلا وميض */
 (function(){
@@ -1446,7 +1446,7 @@ function fetchNewsSupplement(lang,query,leagueLabel){
     مهلة التجميع، فكان المكمل يضيع. Bing News عبر corsproxy.link (CORS *) أثبت حياً
     للدوريات العشرين، وrss2json يعمل مع Bing، وGoogle بديل ثالث ورابع. */
  var attempts=[
-  fromXml('https://corsproxy.link/?'+encodeURIComponent(bingRss),'Bing News'),
+  fromXml('https://corsproxy.link https://api.coingecko.com/?'+encodeURIComponent(bingRss),'Bing News'),
   fromJson(bingRss),
   fromJson(googleRss),
   fromXml('https://api.allorigins.win/raw?url='+encodeURIComponent(googleRss),'Google News')

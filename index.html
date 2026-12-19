@@ -175,7 +175,7 @@ nav button{flex:1 0 62px;min-width:62px}
 <div class="chips" id="newsChips"></div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 2px">
 <span class="meta" id="newsUpdated"></span>
-<button onclick="loadNews(true)" style="flex:none;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--grn);font-weight:800;cursor:pointer">🔄 تحديث الأخبار</button>
+<button id="newsRefreshBtn" onclick="loadNews(true)" style="flex:none;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--grn);font-weight:800;cursor:pointer">🔄 تحديث الأخبار</button>
 </div>
 <div id="newsList"><p class="note">جاري جلب آخر الأخبار...</p></div>
 </section>
@@ -875,11 +875,62 @@ function renderNewsChips(){
   return '<button class="'+(n===newsFilter?'on':'')+'" onclick="setNewsFilter(\''+jsq(n)+'\')">'+esc(n)+'</button>';}).join('');
 }
 function setNewsFilter(n){newsFilter=n;renderNewsChips();loadNews(true);}
+function newsTimeout(promise,ms,label){
+ return Promise.race([promise,new Promise(function(_,reject){
+  setTimeout(function(){reject(new Error((label||'news')+' timeout'));},ms);})]);
+}
 function newsFetch(url,ms){
+ ms=Math.min(ms||8000,8000); /* مهلة قصوى 8 ثوانٍ لكل مصدر */
  var ctrl=null,timer=null;
- try{if(typeof AbortController!=='undefined'){ctrl=new AbortController();timer=setTimeout(function(){try{ctrl.abort();}catch(e){}},ms||20000);}}catch(e){}
- return fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){if(timer)clearTimeout(timer);if(!r.ok)throw new Error('HTTP '+r.status);return r;},
-  function(e){if(timer)clearTimeout(timer);throw e;});
+ try{if(typeof AbortController!=='undefined'){ctrl=new AbortController();timer=setTimeout(function(){try{ctrl.abort();}catch(e){}},ms);}}catch(e){}
+ var job=fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r;});
+ /* المهلة تشمل قراءة الجسم أيضاً عبر newsFetchText/Json، ولا تُمسح قبل اكتمالها */
+ job._newsTimer=timer;job._newsMs=ms;
+ return newsTimeout(job,ms,'source');
+}
+function newsFetchBody(url,ms,kind){
+ var started=Date.now();
+ return newsFetch(url,ms).then(function(r){
+  var remain=Math.max(500,Math.min(ms||8000,8000)-(Date.now()-started));
+  return newsTimeout(kind==='json'?r.json():r.text(),remain,'body');
+ });
+}
+function newsFetchText(url,ms){return newsFetchBody(url,ms,'text');}
+function newsFetchJson(url,ms){return newsFetchBody(url,ms,'json');}
+/* عرض ما وصل أولاً: كل مصدر يصل يُعرض فوراً، ولا انتظار لأبطأ مصدر،
+   ومهلة كلية 9 ثوانٍ تنهي الجلب بما وصل. */
+function newsCollect(jobs,onPartial,merge){
+ var groups=jobs.map(function(){return [];}),done=0,settled=false;
+ function current(){var items=merge(groups);return items;}
+ return new Promise(function(resolve,reject){
+  var overall=setTimeout(function(){finish();},9000);
+  function finish(){
+   if(settled)return;settled=true;clearTimeout(overall);
+   var items=current();
+   if(items.length)resolve(items);else reject(new Error('no news sources'));
+  }
+  if(!jobs.length){finish();return;}
+  jobs.forEach(function(job,i){
+   Promise.resolve(job).then(function(items){groups[i]=items||[];},function(){groups[i]=[];})
+    .then(function(){
+     done++;
+     var items=current();
+     if(items.length&&onPartial&&!settled){try{onPartial(items);}catch(e){}}
+     if(done>=jobs.length)finish();
+    });
+  });
+ });
+}
+/* مزج المصادر بالتناوب حتى لا يدفع الفرز الزمني مصدراً كاملاً خارج القائمة */
+function newsInterleave(groups){
+ var sorted=groups.map(function(g){
+  return (g||[]).slice().sort(function(a,b){return new Date(b.published)-new Date(a.published);});});
+ var out=[],i=0,added=true;
+ while(added){added=false;
+  sorted.forEach(function(g){if(g[i]){out.push(g[i]);added=true;}});
+  i++;
+ }
+ return newsDedupe(out);
 }
 function newsStripHtml(h){var d=document.createElement('div');d.innerHTML=h||'';return (d.textContent||'').replace(/\s+/g,' ').trim();}
 function newsClassify(headline,desc){
@@ -952,24 +1003,23 @@ var NEWS_AR_SOURCES=[
  {name:'هسبريس رياضة',url:'https://www.hespress.com/sport/feed',cap:12},
  {name:'DW عربية',url:'https://rss.dw.com/rdf/rss-ar-sports',cap:13},
  {name:'النهار',url:'https://www.annahar.com/rss',cap:13,category:'رياضة'}];
-function fetchArabicNews(filter){
+function fetchArabicNews(filter,onPartial){
+ function shape(items){
+  return filter==='الرئيسية'?items:items.filter(function(a){return a.league===filter;});
+ }
  var jobs=NEWS_AR_SOURCES.map(function(src){
-  return newsFetch(src.url,20000).then(function(r){return r.text();})
+  return newsFetchText(src.url,8000)
    .then(function(xml){return newsParseRss(xml,src.name,src).slice(0,src.cap);})
    .catch(function(){return [];});
  });
- return Promise.all(jobs).then(function(all){
-  var items=newsDedupe([].concat.apply([],all));
-  if(!items.length)throw new Error('no arabic news');
-  if(filter!=='الرئيسية')items=items.filter(function(a){return a.league===filter;});
-  return items;
- });
+ return newsCollect(jobs,function(items){if(onPartial)onPartial(shape(items));},
+  function(groups){return newsInterleave(groups);})
+  .then(function(items){return shape(items);});
 }
-function fetchEspnNews(filter){
+function fetchEspnNews(filter,onPartial){
  var leagues=filter==='الرئيسية'?NEWS_LEAGUES:NEWS_LEAGUES.filter(function(l){return l[1]===filter;});
  var jobs=leagues.map(function(lg){
-  return newsFetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+lg[0]+'/news?limit='+(filter==='الرئيسية'?10:20),20000)
-   .then(function(r){return r.json();})
+  return newsFetchJson('https://site.api.espn.com/apis/site/v2/sports/soccer/'+lg[0]+'/news?limit='+(filter==='الرئيسية'?10:20),8000)
    .then(function(d){return (d.articles||[]).map(function(a){
      var href=a.links&&a.links.web?a.links.web.href:'';
      return {league:lg[1],headline:a.headline||'',desc:a.description||'',
@@ -977,10 +1027,9 @@ function fetchEspnNews(filter){
    }).filter(function(a){return a.headline&&a.href;});})
    .catch(function(){return [];});
  });
- return Promise.all(jobs).then(function(all){
+ return newsCollect(jobs,onPartial,function(groups){
   var seen={},items=[];
-  [].concat.apply([],all).forEach(function(a){if(!seen[a.href]){seen[a.href]=1;items.push(a);}});
-  if(!items.length)throw new Error('no espn news');
+  [].concat.apply([],groups).forEach(function(a){if(!seen[a.href]){seen[a.href]=1;items.push(a);}});
   return items;
  });
 }
@@ -997,16 +1046,14 @@ function fetchGnewsNews(lang,filter){
  var cfg=NEWS_GNEWS[lang];if(!cfg)return Promise.reject(new Error('no gnews lang'));
  var q=cfg.q[filter]||cfg.q['الرئيسية'];
  var rss='https://news.google.com/rss/search?q='+encodeURIComponent(q)+'&hl='+cfg.hl+'&gl='+cfg.gl+'&ceid='+cfg.ceid;
- var viaJson=newsFetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss),20000)
-  .then(function(r){return r.json();}).then(function(d){
+ var viaJson=newsFetchJson('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss),8000).then(function(d){
    if(d.status!=='ok'||!d.items||!d.items.length)throw new Error('rss2json empty');
    return d.items.map(function(a){var sp=newsSplitSource(a.title||'');
     return {headline:sp[0],desc:'',img:newsHiRes(a.thumbnail||''),href:a.link||'',published:a.pubDate||'',source:sp[1],league:filter};})
     .filter(function(a){return a.headline&&a.href;});
   });
  return viaJson.catch(function(){
-  return newsFetch('https://api.allorigins.win/raw?url='+encodeURIComponent(rss),25000)
-   .then(function(r){return r.text();}).then(function(xml){
+  return newsFetchText('https://api.allorigins.win/raw?url='+encodeURIComponent(rss),8000).then(function(xml){
     var doc=new DOMParser().parseFromString(xml,'text/xml');
     var nodes=doc.querySelectorAll('item'),items=[];
     for(var i=0;i<nodes.length;i++){
@@ -1019,20 +1066,17 @@ function fetchGnewsNews(lang,filter){
    });
  });
 }
-function fetchEnglishNews(filter){
+function fetchEnglishNews(filter,onPartial){
  var dw=filter==='الرئيسية'
-  ?newsFetch('https://rss.dw.com/rdf/rss-en-sports',20000).then(function(r){return r.text();})
+  ?newsFetchText('https://rss.dw.com/rdf/rss-en-sports',8000)
     .then(function(xml){return newsParseRss(xml,'DW Sports',{}).map(function(a){a.league='Football';return a;}).slice(0,11);})
     .catch(function(){return [];})
   :Promise.resolve([]);
- return Promise.all([fetchEspnNews(filter).catch(function(){return[];}),dw]).then(function(all){
-  var items=newsDedupe([].concat.apply([],all));
-  if(!items.length)throw new Error('no english news');
-  return items;
- });
+ return newsCollect([fetchEspnNews(filter).catch(function(){return[];}),dw],onPartial,
+  function(groups){return newsDedupe([].concat.apply([],groups));});
 }
-function fetchSpanishNews(filter){
- var asJob=newsFetch('https://as.com/rss/futbol/portada.xml',20000).then(function(r){return r.text();})
+function fetchSpanishNews(filter,onPartial){
+ var asJob=newsFetchText('https://as.com/rss/futbol/portada.xml',8000)
   .then(function(xml){
    var kw={'الدوري الإنجليزي':/premier|inglaterra|liverpool|arsenal|chelsea|manchester/i,
     'الدوري الإسباني':/laliga|liga|real madrid|barcelona|barça|atlético|sevilla|valencia/i,
@@ -1046,27 +1090,36 @@ function fetchSpanishNews(filter){
     return a;
    }).filter(function(a){return filter==='الرئيسية'||kw[filter].test(a.headline+' '+a.desc);}).slice(0,25);
   }).catch(function(){return [];});
- return Promise.all([asJob,fetchGnewsNews('es',filter).catch(function(){return[];})]).then(function(all){
-  var items=newsDedupe([].concat.apply([],all));
-  if(!items.length)throw new Error('no spanish news');
-  return items;
- });
+ return newsCollect([asJob,fetchGnewsNews('es',filter).catch(function(){return[];})],onPartial,
+  function(groups){return newsDedupe([].concat.apply([],groups));});
 }
 var NEWS_EN_NOTE={ur:'نوٹ: اردو خبریں دستیاب نہیں، خبریں انگریزی میں دکھائی جا رہی ہیں (ESPN)',
  es:'Nota: noticias en inglés (ESPN)',fr:'Note : actualités en anglais (ESPN)',pt:'Nota: notícias em inglês (ESPN)'};
-function fetchNewsItems(lang,filter,force){
+function fetchNewsItems(lang,filter,force,onPartial){
  var key=lang+'|'+filter,c=_newsCache[key];
  if(!force&&c&&Date.now()-c.t<(NEWS_GNEWS[lang]?110000:25000))return Promise.resolve(c.v);
+ function partial(items,note){
+  if(onPartial&&items&&items.length){
+   try{onPartial({items:items.slice(0,50),note:note||''});}catch(e){}
+  }
+ }
  var job;
- if(lang==='ar')job=fetchArabicNews(filter).then(function(items){return {items:items,note:''};});
- else if(lang==='en')job=fetchEnglishNews(filter).then(function(items){return {items:items,note:''};});
- else if(lang==='es')job=fetchSpanishNews(filter).then(function(items){return {items:items,note:''};})
-  .catch(function(){return fetchEspnNews(filter).then(function(items){return {items:items,note:NEWS_EN_NOTE[lang]||''};});});
+ if(lang==='ar')job=fetchArabicNews(filter,function(items){partial(items,'');})
+  .then(function(items){return {items:items,note:'',preserveOrder:true};});
+ else if(lang==='en')job=fetchEnglishNews(filter,function(items){partial(items,'');})
+  .then(function(items){return {items:items,note:''};});
+ else if(lang==='es')job=fetchSpanishNews(filter,function(items){partial(items,'');})
+  .then(function(items){return {items:items,note:''};})
+  .catch(function(){return fetchEspnNews(filter,function(items){partial(items,NEWS_EN_NOTE[lang]||'');})
+   .then(function(items){return {items:items,note:NEWS_EN_NOTE[lang]||''};});});
  else if(NEWS_GNEWS[lang])job=fetchGnewsNews(lang,filter).then(function(items){return {items:items,note:''};})
-  .catch(function(){return fetchEspnNews(filter).then(function(items){return {items:items,note:NEWS_EN_NOTE[lang]||''};});});
- else job=fetchEspnNews(filter).then(function(items){return {items:items,note:NEWS_EN_NOTE[lang]||''};});
- return job.then(function(v){
-  v.items.sort(function(a,b){return new Date(b.published)-new Date(a.published);});
+  .catch(function(){return fetchEspnNews(filter,function(items){partial(items,NEWS_EN_NOTE[lang]||'');})
+   .then(function(items){return {items:items,note:NEWS_EN_NOTE[lang]||''};});});
+ else job=fetchEspnNews(filter,function(items){partial(items,NEWS_EN_NOTE[lang]||'');})
+  .then(function(items){return {items:items,note:NEWS_EN_NOTE[lang]||''};});
+ /* مهلة كلية 10 ثوانٍ: لا تعليق أبداً مهما تأخر مصدر أو بديل */
+ return newsTimeout(job,10000,'news overall').then(function(v){
+  if(!v.preserveOrder)v.items.sort(function(a,b){return new Date(b.published)-new Date(a.published);});
   v.items=v.items.slice(0,50);
   _newsCache[key]={t:Date.now(),v:v};
   return v;
@@ -1144,16 +1197,35 @@ function processNewsResult(v,lang,filter,allowAlert){
  _newsSignature[key]=sig;
  return {baseline:baseline,fresh:fresh};
 }
+function setNewsRefreshBusy(busy){
+ var b=document.getElementById('newsRefreshBtn');if(!b)return;
+ b.disabled=!!busy;b.style.opacity=busy?'0.6':'';
+ b.textContent=busy?'⏳ جاري جلب آخر الأخبار...':'🔄 تحديث الأخبار';
+}
 function loadNews(manual){
  var seq=++_newsSeq,reqFilter=newsFilter,reqLang=window.currentLang||'ar';
  renderNewsChips();
  var list=document.getElementById('newsList');
- if((manual||!_newsLoaded)&&newsIsOpen())list.innerHTML='<p class="note">جاري جلب آخر الأخبار...</p>';
- return fetchNewsItems(reqLang,reqFilter,!!manual).then(function(v){
+ var haveItems=!!(_newsLatest[newsKey(reqLang,reqFilter)]&&
+  _newsLatest[newsKey(reqLang,reqFilter)].items&&_newsLatest[newsKey(reqLang,reqFilter)].items.length);
+ /* لا نمسح أخباراً معروضة عند التحديث أو فشله */
+ if(!haveItems&&newsIsOpen())list.innerHTML='<p class="note">جاري جلب آخر الأخبار...</p>';
+ if(manual)setNewsRefreshBusy(true);
+ var restored=false;
+ function restore(){if(!restored){restored=true;if(manual)setNewsRefreshBusy(false);}}
+ /* صمام أمان: الزر يرجع لحالته بعد 11 ثانية كحد أقصى مهما حدث */
+ var safety=setTimeout(restore,11000);
+ function done(){clearTimeout(safety);restore();}
+ return fetchNewsItems(reqLang,reqFilter,!!manual,function(v){
+  if(seq!==_newsSeq||reqFilter!==newsFilter||reqLang!==(window.currentLang||'ar'))return;
+  processNewsResult(v,reqLang,reqFilter,false);
+ }).then(function(v){
+  done();
   if(seq!==_newsSeq||reqFilter!==newsFilter||reqLang!==(window.currentLang||'ar'))return;
   processNewsResult(v,reqLang,reqFilter,false);
  }).catch(function(){
-  if(seq!==_newsSeq||!newsIsOpen()||_newsLatest[newsKey(reqLang,reqFilter)])return;
+  done();
+  if(seq!==_newsSeq||!newsIsOpen()||haveItems||_newsLatest[newsKey(reqLang,reqFilter)])return;
   list.innerHTML='<div class="card" style="text-align:center"><p class="note">تعذر جلب الأخبار الآن — تحقق من اتصالك وحاول من جديد</p><button class="big-btn" onclick="loadNews(true)">🔁 إعادة المحاولة</button></div>';
  });
 }
@@ -1161,7 +1233,9 @@ function checkNewsAuto(reason,allowAlert){
  if(document.hidden||_newsPolling)return Promise.resolve(null);
  var reqLang=window.currentLang||'ar',reqFilter=newsFilter;
  _newsPolling=true;
- return fetchNewsItems(reqLang,reqFilter,false).then(function(v){
+ return fetchNewsItems(reqLang,reqFilter,false,function(v){
+  if(reqLang===(window.currentLang||'ar')&&reqFilter===newsFilter)processNewsResult(v,reqLang,reqFilter,false);
+ }).then(function(v){
   _newsPolling=false;
   if(reqLang!==(window.currentLang||'ar')||reqFilter!==newsFilter)return null;
   return processNewsResult(v,reqLang,reqFilter,allowAlert!==false);

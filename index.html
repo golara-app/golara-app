@@ -690,7 +690,7 @@ function statBars(teams){
   var a=teams[0].statistics.filter(function(s){return s.name===k;})[0];
   var b=teams[1].statistics.filter(function(s){return s.name===k;})[0];
   if(!a||!b)return;
-  var av=parseFloat(a.displayValue)||0,bv=parseFloat(b.displayValue)||0,tot=av+bv||1;
+  var av=parseFloat(a.displayValue)||0,bv=parseFloat(b.displayValue)||0,tot=av+bv||1;var ad=a.displayValue,bd=b.displayValue;if(k==='passPct'){if(av<=1){av*=100;ad=Math.round(av)+'%';}if(bv<=1){bv*=100;bd=Math.round(bv)+'%';}tot=av+bv||1;}
   rows+='<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>'+esc(a.displayValue)+'</b><span class="meta">'+STAT_AR[k]+'</span><b>'+esc(b.displayValue)+'</b></div>'+
   '<div style="display:flex;gap:3px;height:7px"><div style="flex:'+(av/tot)+';background:var(--grn-fill);border-radius:4px"></div><div style="flex:'+(bv/tot)+';background:var(--gold-fill);border-radius:4px"></div></div></div>';
  });
@@ -804,15 +804,15 @@ function openMatch(id){playSound('ballKick',0.4);
  window.scrollTo(0,0);
  renderMatchStand(m);
  loadCentre(m);
- if(m.live)_centreTimer=setInterval(function(){var mm=MATCHES.filter(function(x){return String(x.id)===_centreId;})[0];if(mm&&document.getElementById('matchPage').className==='on'){var sc=document.getElementById('mpScore');if(sc)sc.textContent=(mm.live||mm.done)?mm.hs+' - '+mm.as:'ضد';var mn=document.getElementById('mpMin');if(mn)mn.textContent=mm.min||'';loadCentre(mm);}},30000);
+ _centreTimer=setInterval(function(){var mm=MATCHES.filter(function(x){return String(x.id)===_centreId;})[0];if(mm&&document.getElementById('matchPage').className==='on'){var sc=document.getElementById('mpScore');if(sc)sc.textContent=(mm.live||mm.done)?mm.hs+' - '+mm.as:'ضد';var mn=document.getElementById('mpMin');if(mn)mn.textContent=mm.min||'';loadCentre(mm);}},30000);
 }
 function renderPredict(){
- document.getElementById('predList').innerHTML=visibleMatches().map(function(m,i){
+ var _vm=visibleMatches();document.getElementById('predList').innerHTML=_vm.length?_vm.map(function(m,i){
   var saved=localStorage.getItem('twelve-pred-'+m.id);
   return matchCard(m,false).replace(/<\/div>$/,'')+
   '<div class="row">'+['فوز '+m.home,'تعادل','فوز '+m.away].map(function(t,j){
    return '<button class="'+(saved==j?'on':'')+'" onclick="predict(this,\''+jsq(m.id)+'\','+j+')">'+esc(t)+'</button>';}).join('')+'</div></div>';
- }).join('');
+ }).join(''):'<p class="note">لا مباريات متاحة للتوقع في هذا الدوري اليوم — جرّب دورياً آخر أو ارجع غداً.</p>';
  var board=BOARD.concat([['أنت',pts]]).sort(function(a,b){return b[1]-a[1];});
  document.getElementById('predBoard').innerHTML=board.map(function(r,i){
   return '<div class="lb"><span class="rank '+(i<3?'g'+(i+1):'')+'">'+(i+1)+'</span><b style="flex:1">'+esc(r[0])+'</b><span class="earn">'+r[1]+' هدف</span></div>';}).join('');
@@ -917,7 +917,7 @@ function fantasyPoints(st){
  /* نقاط الجولة: الفرق عن لقطة بداية الأسبوع المحفوظة */
  var now=new Date(),week=now.getFullYear()+'-W'+Math.ceil((((now-new Date(now.getFullYear(),0,1))/86400000)+1)/7);
  var key='golara-gw-'+fantasyLeague+'-'+week,base=localStorage.getItem(key);
- if(base===null){localStorage.setItem(key,String(season));base=String(season);}
+ if(base===null){if(st.players.length<15)return {season:season,gw:0};localStorage.setItem(key,String(season));base=String(season);}
  return {season:season,gw:Math.max(0,season-Number(base||season))};
 }
 function fpCard(p,st,isStarter){
@@ -966,7 +966,7 @@ function renderFantasy(){
   if(!ps.length)return '';
   return '<h3 class="sec">🏆 فانتازي الدوري '+lg+' ('+ps.length+' لاعباً)</h3>'+ps.map(function(p){
    var inSquad=lst.players.indexOf(p.name)>=0;
-   return '<div class="card player"><div><b>'+(p.logo?'<img class="tlogo" src="'+esc(p.logo)+'" alt="" loading="lazy" onerror="this.remove()">':'')+esc(p.name)+'</b><div class="meta">'+esc(p.team)+' · '+esc(p.pos)+' · '+p.pts+' هدف'+(p.goals!==undefined?' · ⚽ '+p.goals+' · 🎯 '+p.assists:'')+(p.injured?' · 🤕 مصاب':'')+(p.rc>0?' · 🟥 '+p.rc:'')+(p.yc>0?' · 🟨 '+p.yc:'')+'</div></div>'+
+   return '<div class="card player"><div><b>'+(p.logo?'<img class="tlogo" src="'+esc(p.logo)+'" alt="" loading="lazy" onerror="this.remove()">':'')+esc(p.name)+'</b><div class="meta">'+esc(p.team)+' · '+esc(p.pos)+' · '+p.pts+' نقطة'+(p.goals!==undefined?' · ⚽ '+p.goals+' · 🎯 '+p.assists:'')+(p.injured?' · 🤕 مصاب':'')+(p.rc>0?' · 🟥 '+p.rc:'')+(p.yc>0?' · 🟨 '+p.yc:'')+'</div></div>'+
    '<div style="text-align:center"><div class="price">'+p.price.toFixed(1)+'M</div>'+
    '<button onclick="togglePlayer(\''+jsq(p.name)+'\',\''+jsq(lg)+'\')" style="border:none;background:none;color:'+(inSquad?'var(--red)':'var(--grn)')+';font-weight:800;cursor:pointer;font-size:15px">'+(inSquad?'− إزالة':'+ ضمّه')+'</button></div></div>';
   }).join('');
@@ -1049,13 +1049,13 @@ function startCommentary(){
 }
 function renderRooms(){
  var roomKeys=visibleMatches().map(function(m){return m.home+' × '+m.away;});
- if(roomKeys.length&&roomKeys.indexOf(currentRoom)<0)currentRoom=roomKeys[0];
+ if(roomKeys.length&&roomKeys.indexOf(currentRoom)<0)currentRoom=roomKeys[0];if(!roomKeys.length)currentRoom='';
  document.getElementById('roomChips').innerHTML=roomKeys.map(function(r){
   return '<button class="'+(r===currentRoom?'on':'')+'" onclick="goRoom(\''+jsq(r)+'\')">'+esc(r)+'</button>';}).join('');
- document.getElementById('roomTitle').innerHTML='<span class="live-dot"></span>'+esc(currentRoom);
+ document.getElementById('roomTitle').innerHTML=currentRoom?'<span class="live-dot"></span>'+esc(currentRoom):'لا غرف مدرج لهذا الدوري اليوم';
  var msgs=ROOMS[currentRoom]||[];
  document.getElementById('chat').innerHTML=msgs.length?msgs.map(function(m,idx){
-  return '<div class="msg"><b>'+esc(m[0])+':</b> '+esc(m[1])+'<div style="margin-top:6px;display:flex;gap:8px"><button class="chip" onclick="card(this,\'yellow\','+idx+')">🟨 كرت أصفر <span>'+(m[2]||0)+'</span></button><button class="chip" onclick="card(this,\'red\','+idx+')">🟥 كرت أحمر <span>'+(m[3]||0)+'</span></button></div></div>';}).join(''):'<p class="note">كن أول من يبدأ المدرج 💬</p>';
+  return '<div class="msg"><b>'+esc(m[0])+':</b> '+esc(m[1])+'<div style="margin-top:6px;display:flex;gap:8px"><button class="chip" onclick="card(this,\'yellow\','+idx+')">🟨 كرت أصفر <span>'+(m[2]||0)+'</span></button><button class="chip" onclick="card(this,\'red\','+idx+')">🟥 كرت أحمر <span>'+(m[3]||0)+'</span></button></div></div>';}).join(''):currentRoom?'<p class="note">كن أول من يبدأ المدرج 💬</p>':'<p class="note">لا مباريات في هذا الدوري اليوم، فلا غرفة مدرج الآن. اختر دورياً آخر أو ارجع للرئيسية.</p>';
  var c=document.getElementById('chat');c.scrollTop=c.scrollHeight;
 }
 function card(btn,type,idx){var msgs=ROOMS[currentRoom]||[];var m=msgs[idx];if(m){var k=type==='yellow'?2:3;m[k]=(m[k]||0)+1;var sp=btn.querySelector('span');if(sp)sp.textContent=m[k];}playSound('whistleFoul');toast(type==='yellow'?'🟨 كرت أصفر! الحكم أنذر':'🟥 كرت أحمر! طرد مباشر');}
@@ -1178,17 +1178,17 @@ function renderNewsChips(){
   return '<button class="'+(n===newsFilter?'on':'')+'" onclick="setNewsFilter(\''+jsq(n)+'\')">'+esc(n)+'</button>';}).join('');
 }
 function setNewsFilter(n){if(n!==newsFilter)playSound('tap');newsFilter=n;
- if(newsClub&&n!=='الرئيسية'&&NEWS_CLUB_LEAGUE[newsClub]&&NEWS_CLUB_LEAGUE[newsClub]!==n)newsClub='';
+ if(newsClub&&n!=='الرئيسية'&&NEWS_CLUB_LEAGUE[newsClub]!==n)newsClub='';
  saveNewsFilterChoice();renderNewsChips();renderNewsClubChips();loadNews(true);}
 /* NEWS_CLUB_FILTER_START */
 /* فلتر نادٍ: أندية كل دوري بكلمات مفتاحية عربية وإنجليزية، والقائمة الحية من جدول الترتيب بشعاراتها */
 var NEWS_CLUBS_BY_LEAGUE={
-'الدوري السعودي':[['الهلال','Al Hilal','al-hilal','الزعيم'],['النصر','Al Nassr','al-nassr','العالمي'],['الاتحاد','Al Ittihad','al-ittihad','العميد','اتحاد جدة'],['الأهلي','Al Ahli','al-ahli','الراقي','أهلي جدة'],['الشباب','Al Shabab','al-shabab'],['القادسية','Al Qadsiah','al-qadsiah'],['التعاون','Al Taawoun','al-taawoun'],['الاتفاق','Al Ettifaq','al-ettifaq'],['الفتح','Al Fateh','al-fateh'],['ضمك','Damac'],['الخليج','Al Khaleej','al-khaleej'],['الفيحاء','Al Fayha','al-fayha'],['الأخدود','Al Okhdood','al-okhdood'],['الخلود','Al Kholood','al-kholood'],['الحزم','Al Hazem','al-hazem'],['النجمة','Al Najma','al-najma'],['الدرعية','Al Diriyah','al-diriyah'],['الفيصلي','Al Faisaly','al-faisaly'],['أبها','Abha'],['الرياض','Al Riyadh','al-riyadh'],['الرائد','Al Raed','al-raed'],['العروبة','Al Orobah','al-orobah'],['الوحدة','Al Wehda','al-wehda']],
-'الدوري الإنجليزي':[['ليفربول','Liverpool','الريدز'],['أرسنال','Arsenal','الغانرز'],['مانشستر سيتي','Manchester City','man city','السيتي'],['مانشستر يونايتد','Manchester United','man utd','الشياطين الحمر'],['تشيلسي','Chelsea','البلوز'],['توتنهام','Tottenham','spurs','السبيرز'],['نيوكاسل','Newcastle'],['أستون فيلا','Aston Villa'],['برايتون','Brighton'],['وست هام','West Ham'],['إيفرتون','Everton'],['كريستال بالاس','Crystal Palace'],['فولهام','Fulham'],['برينتفورد','Brentford','برنتفورد'],['نوتنغهام فورست','Nottingham Forest','نوتنغهام'],['بورنموث','Bournemouth'],['سندرلاند','Sunderland'],['ليدز يونايتد','Leeds United','ليدز'],['وولفرهامبتون','Wolverhampton','wolves','ولفرهامبتون'],['بيرنلي','Burnley']],
-'الدوري الإسباني':[['ريال مدريد','Real Madrid','الملكي','الميرينغي'],['برشلونة','Barcelona','barca','البارسا','البلوغرانا'],['أتلتيكو مدريد','Atletico Madrid','atlético','الأتلتي'],['إشبيلية','Sevilla'],['فالنسيا','Valencia'],['أتلتيك بيلباو','Athletic Bilbao','بيلباو'],['ريال سوسيداد','Real Sociedad','سوسيداد'],['فياريال','Villarreal'],['جيرونا','Girona'],['ريال بيتيس','Real Betis','بيتيس'],['سيلتا فيغو','Celta Vigo','سيلتا'],['خيتافي','Getafe'],['أوساسونا','Osasuna'],['مايوركا','Mallorca'],['إسبانيول','Espanyol'],['رايو فايكانو','Rayo Vallecano','رايو'],['ألافيس','Alaves','alavés'],['إلتشي','Elche'],['ليفانتي','Levante'],['ريال أوفييدو','Real Oviedo','أوفييدو']],
-'الدوري الإيطالي':[['يوفنتوس','Juventus','اليوفي','السيدة العجوز'],['ميلان','AC Milan','إي سي ميلان','روسونيري'],['إنتر ميلان','Inter Milan','internazionale','النيراتزوري','إنتر'],['نابولي','Napoli'],['روما','Roma','الذئاب'],['لاتسيو','Lazio'],['أتالانتا','Atalanta'],['بولونيا','Bologna'],['فيورنتينا','Fiorentina'],['تورينو','Torino'],['كومو','Como'],['أودينيزي','Udinese'],['جنوى','Genoa'],['كالياري','Cagliari'],['بارما','Parma'],['ليتشي','Lecce'],['ساسولو','Sassuolo'],['هيلاس فيرونا','Hellas Verona','فيرونا'],['بيزا','Pisa'],['كريمونيزي','Cremonese']],
-'الدوري الألماني':[['بايرن ميونخ','Bayern Munich','بايرن','البافاري'],['بوروسيا دورتموند','Borussia Dortmund','دورتموند'],['لايبزيغ','RB Leipzig','لايبزيج','leipzig'],['باير ليفركوزن','Bayer Leverkusen','ليفركوزن'],['شتوتغارت','Stuttgart'],['آينتراخت فرانكفورت','Eintracht Frankfurt','فرانكفورت'],['فولفسبورغ','Wolfsburg'],['بوروسيا مونشنغلادباخ','Borussia Monchengladbach','مونشنغلادباخ','gladbach'],['شالكه','Schalke'],['هامبورغ','Hamburg'],['فرايبورغ','Freiburg'],['ماينز','Mainz'],['هوفنهايم','Hoffenheim'],['فيردر بريمن','Werder Bremen','بريمن'],['كولن','Cologne','köln','koln'],['أوغسبورغ','Augsburg'],['سانت باولي','St Pauli','st. pauli'],['هايدنهايم','Heidenheim'],['يونيون برلين','Union Berlin']],
-'الدوري الفرنسي':[['باريس سان جيرمان','Paris Saint-Germain','psg','سان جيرمان','باريس سان جرمان'],['مارسيليا','Marseille','أولمبيك مارسيليا'],['موناكو','Monaco'],['ليل','Lille','نادي ليل'],['ليون','Lyon','أولمبيك ليون'],['نيس','Nice'],['لانس','Lens'],['رين','Rennes','نادي رين'],['نانت','Nantes'],['لوهافر','Le Havre'],['ستراسبورغ','Strasbourg'],['تولوز','Toulouse'],['بريست','Brest'],['أوكسير','Auxerre'],['أنجيه','Angers'],['لوريان','Lorient'],['ميتز','Metz'],['باريس إف سي','Paris FC']]};
+'الدوري السعودي':[['الهلال','Al Hilal','al-hilal','الزعيم'],['النصر','Al Nassr','al-nassr','العالمي'],['الاتحاد','Al Ittihad','al-ittihad','العميد','اتحاد جدة'],['الأهلي','Al Ahli','al-ahli','الراقي','أهلي جدة'],['الشباب','Al Shabab','al-shabab'],['القادسية','Al Qadsiah','al-qadsiah'],['التعاون','Al Taawoun','al-taawoun'],['الاتفاق','Al Ettifaq','al-ettifaq'],['الفتح','Al Fateh','al-fateh'],['نيوم','Neom SC','neom'],['الخليج','Al Khaleej','al-khaleej'],['الفيحاء','Al Fayha','al-fayha'],['الخلود','Al Kholood','al-kholood'],['الحزم','Al Hazem','al-hazem'],['الدرعية','Al Diriyah','al-diriyah'],['الفيصلي','Al Faisaly','al-faisaly'],['أبها','Abha'],['الرياض','Al Riyadh','al-riyadh']],
+'الدوري الإنجليزي':[['ليفربول','Liverpool','الريدز'],['أرسنال','Arsenal','الغانرز'],['مانشستر سيتي','Manchester City','man city','السيتي'],['مانشستر يونايتد','Manchester United','man utd','الشياطين الحمر'],['تشيلسي','Chelsea','البلوز'],['توتنهام','Tottenham','spurs','السبيرز'],['نيوكاسل','Newcastle'],['أستون فيلا','Aston Villa'],['برايتون','Brighton'],['هال سيتي','Hull City','هال'],['إيفرتون','Everton'],['كريستال بالاس','Crystal Palace'],['فولهام','Fulham'],['برينتفورد','Brentford','برنتفورد'],['نوتنغهام فورست','Nottingham Forest','نوتنغهام'],['بورنموث','Bournemouth'],['سندرلاند','Sunderland'],['ليدز يونايتد','Leeds United','ليدز'],['كوفنتري سيتي','Coventry City','كوفنتري'],['إبسويتش تاون','Ipswich Town','إبسويتش','إيبسويتش']],
+'الدوري الإسباني':[['ريال مدريد','Real Madrid','الملكي','الميرينغي'],['برشلونة','Barcelona','barca','البارسا','البلوغرانا'],['أتلتيكو مدريد','Atletico Madrid','atlético','الأتلتي'],['إشبيلية','Sevilla'],['فالنسيا','Valencia'],['أتلتيك بيلباو','Athletic Bilbao','بيلباو'],['ريال سوسيداد','Real Sociedad','سوسيداد'],['فياريال','Villarreal'],['راسينغ سانتاندير','Racing Santander','راسينغ'],['ريال بيتيس','Real Betis','بيتيس'],['سيلتا فيغو','Celta Vigo','سيلتا'],['خيتافي','Getafe'],['أوساسونا','Osasuna'],['ديبورتيفو لاكورونيا','Deportivo La Coruna','ديبورتيفو','deportivo'],['إسبانيول','Espanyol'],['رايو فايكانو','Rayo Vallecano','رايو'],['ألافيس','Alaves','alavés'],['إلتشي','Elche'],['ليفانتي','Levante'],['ملقة','Malaga CF','مالقة','málaga']],
+'الدوري الإيطالي':[['يوفنتوس','Juventus','اليوفي','السيدة العجوز'],['ميلان','AC Milan','إي سي ميلان','روسونيري'],['إنتر','Inter Milan','internazionale','النيراتزوري','إنتر ميلان'],['نابولي','Napoli'],['روما','Roma','الذئاب'],['لاتسيو','Lazio'],['أتالانتا','Atalanta'],['بولونيا','Bologna'],['فيورنتينا','Fiorentina'],['تورينو','Torino'],['كومو','Como'],['أودينيزي','Udinese'],['جنوى','Genoa'],['كالياري','Cagliari'],['بارما','Parma'],['ليتشي','Lecce'],['ساسولو','Sassuolo'],['فروزينوني','Frosinone','فروسينوني'],['مونزا','Monza'],['فينيتسيا','Venezia','فينيسيا']],
+'الدوري الألماني':[['بايرن ميونخ','Bayern Munich','بايرن','البافاري'],['بوروسيا دورتموند','Borussia Dortmund','دورتموند'],['لايبزيغ','RB Leipzig','لايبزيج','leipzig'],['باير ليفركوزن','Bayer Leverkusen','ليفركوزن'],['شتوتغارت','Stuttgart'],['آينتراخت فرانكفورت','Eintracht Frankfurt','فرانكفورت'],['إلفرسبيرغ','Elversberg'],['بوروسيا مونشنغلادباخ','Borussia Monchengladbach','مونشنغلادباخ','gladbach'],['شالكه','Schalke'],['هامبورغ','Hamburg'],['فرايبورغ','Freiburg'],['ماينز','Mainz'],['هوفنهايم','Hoffenheim'],['فيردر بريمن','Werder Bremen','بريمن'],['كولن','Cologne','köln','koln'],['أوغسبورغ','Augsburg'],['بادربورن','Paderborn'],['يونيون برلين','Union Berlin']],
+'الدوري الفرنسي':[['باريس سان جيرمان','Paris Saint-Germain','psg','سان جيرمان','باريس سان جرمان'],['مارسيليا','Marseille','أولمبيك مارسيليا'],['موناكو','Monaco'],['ليل','Lille','نادي ليل'],['ليون','Lyon','أولمبيك ليون'],['نيس','Nice'],['لانس','Lens'],['رين','Rennes','نادي رين'],['لو مان','Le Mans'],['لوهافر','Le Havre'],['ستراسبورغ','Strasbourg'],['تولوز','Toulouse'],['بريست','Brest'],['أوكسير','Auxerre'],['أنجيه','Angers'],['لوريان','Lorient'],['تروا','Troyes'],['باريس إف سي','Paris FC']]};
 Object.assign(NEWS_CLUBS_BY_LEAGUE,{
 'دوري أبطال أوروبا':[['ريال مدريد','Real Madrid'],['برشلونة','Barcelona'],['بايرن ميونخ','Bayern Munich'],['باريس سان جيرمان','Paris Saint-Germain','psg'],['ليفربول','Liverpool'],['أرسنال','Arsenal'],['مانشستر سيتي','Manchester City'],['إنتر ميلان','Inter Milan'],['يوفنتوس','Juventus'],['أتلتيكو مدريد','Atletico Madrid'],['بوروسيا دورتموند','Borussia Dortmund'],['تشيلسي','Chelsea']],
 'الدوري الأوروبي':[['مانشستر يونايتد','Manchester United'],['توتنهام','Tottenham'],['روما','Roma'],['أتلتيك بيلباو','Athletic Bilbao'],['آينتراخت فرانكفورت','Eintracht Frankfurt'],['ليون','Lyon'],['بورتو','FC Porto'],['أياكس','Ajax'],['فنربخشة','Fenerbahce'],['غلطة سراي','Galatasaray'],['لاتسيو','Lazio'],['ريال سوسيداد','Real Sociedad']],
@@ -1495,7 +1495,7 @@ function fetchNewsSupplement(lang,query,leagueLabel){
     مهلة التجميع، فكان المكمل يضيع. Bing News عبر corsproxy.link (CORS *) أثبت حياً
     للدوريات العشرين، وrss2json يعمل مع Bing، وGoogle بديل ثالث ورابع. */
  var attempts=[
-  fromXml('https://corsproxy.link https://api.coingecko.com/?'+encodeURIComponent(bingRss),'Bing News'),
+  fromXml('https://corsproxy.link/?'+encodeURIComponent(bingRss),'Bing News'),
   fromJson(bingRss),
   fromJson(googleRss),
   fromXml('https://api.allorigins.win/raw?url='+encodeURIComponent(googleRss),'Google News')
@@ -1959,7 +1959,7 @@ function loadFantasyLeague(name,force,priority){
   }
   function fetchRoster(i){
    var t=teams[i];
-   return fantasyFetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+lg[0]+'/teams/'+t.id+'/roster?season='+new Date().getFullYear())
+   return fantasyFetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+lg[0]+'/teams/'+t.id+'/roster?season='+((new Date().getMonth()<6)?new Date().getFullYear()-1:new Date().getFullYear()))
     .then(function(rd){results[i]=(rd.athletes||[]).map(function(a){
       var goals=statVal(a,'offensive','totalGoals'),assists=statVal(a,'offensive','goalAssists'),apps=statVal(a,'general','appearances'),yc=statVal(a,'general','yellowCards'),rc=statVal(a,'general','redCards'),saves=statVal(a,'goalKeeping','saves');
       var pts=Math.round(goals*4+assists*3+apps*2+saves/3-yc-rc*3);
@@ -2012,7 +2012,7 @@ var STANDINGS_MAIN=['eng.1','esp.1','ita.1','ger.1','fra.1','ksa.1'];
 function standingsRow(e,i,total){
  var st={};e.stats.forEach(function(x){st[x.name]=x.displayValue;});
  var zone='';
- if(e.note&&e.note.color)zone=e.note.color;
+ if(e.note&&e.note.color)zone=String(e.note.color).replace(/^#+/,'#');if(!/^#[0-9a-fA-F]{3,8}$/.test(zone))zone='';
  else if(i<4)zone='#22c55e';else if(total>10&&i>=total-3)zone='#ef4444';
  return '<div class="st-row" style="border-inline-start:4px solid '+(zone||'transparent')+'"><span class="st-rank '+(i<3?'g'+(i+1):'')+'">'+(i+1)+'</span>'+
   '<span class="st-team">'+((e.team.logos&&e.team.logos[0])?'<img class="tlogo" src="'+esc(e.team.logos[0].href)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span class="st-name">'+esc(arTeam(e.team.shortDisplayName||e.team.displayName))+'</span></span>'+
@@ -2105,7 +2105,12 @@ function loadBattle(){
  });
 }
 loadBattle();setInterval(loadBattle,60000);setInterval(function(){loadFantasy(true);},300000);
-function fillFavTeams(){var sel=document.getElementById('favTeam');if(!sel)return;var teams=[];MATCHES.forEach(function(m){[m.home,m.away].forEach(function(t){if(teams.indexOf(t)<0)teams.push(t);});});if(!teams.length)return;var cur=localStorage.getItem('twelve-fav');sel.innerHTML=teams.map(function(t){return '<option>'+esc(t)+'</option>';}).join('');if(cur)sel.value=cur;}
+function fillFavTeams(){var sel=document.getElementById('favTeam');if(!sel)return;var teams=[];
+['الدوري السعودي','الدوري الإنجليزي','الدوري الإسباني','الدوري الإيطالي','الدوري الألماني','الدوري الفرنسي'].forEach(function(lg){((typeof NEWS_CLUBS_BY_LEAGUE!=='undefined'&&NEWS_CLUBS_BY_LEAGUE[lg])||[]).forEach(function(c){if(teams.indexOf(c[0])<0)teams.push(c[0]);});});
+MATCHES.forEach(function(m){[m.home,m.away].forEach(function(t){if(teams.indexOf(t)<0)teams.push(t);});});
+if(!teams.length)return;var cur=localStorage.getItem('twelve-fav');
+sel.innerHTML='<option value="">اختر فريق قلبك</option>'+teams.map(function(t){return '<option>'+esc(t)+'</option>';}).join('');
+sel.value=cur&&teams.indexOf(cur)>=0?cur:'';}
 var piReady=false, piUser=null, piSessionToken=null;
 var inPiBrowser=/PiBrowser/i.test(navigator.userAgent||'');
 var piInitPromise=(async function(){try{if(window.Pi){await Pi.init({version:'2.0'});piReady=inPiBrowser;}}catch(e){}})();
@@ -2562,7 +2567,7 @@ function briefText(){
  var top=list.slice().sort(function(a,b){try{return byImportance(a,b);}catch(e){return (a.ts||0)-(b.ts||0);}})[0];
  var parts=['🤖 موجز VAR: اليوم '+list.length+' مباراة، منها '+live.length+' مباشرة.'];
  if(fav)parts.push('فريق قلبك: '+fav+'.');
- if(next)parts.push((next.live?'مباراتك الجارية: ':'أقرب مباراة تهمك: ')+next.home+' × '+next.away+(next.live?' ('+next.hs+' - '+next.as+'، '+next.min+')':' · '+next.time+' بتوقيت الرياض')+'.');
+ if(next)parts.push((next.live?(rel.length?'مباراتك الجارية: ':'مباراة جارية: '):(rel.length?'أقرب مباراة تهمك: ':'أقرب مباراة اليوم: '))+next.home+' × '+next.away+(next.live?(spoilerOn()?' (النتيجة مخفية بوضع منع الحرق)':' ('+next.hs+' - '+next.as+'، '+next.min+')'):' · '+next.time+' بتوقيت الرياض')+'.');
  else if(top)parts.push('أهم مباراة: '+top.home+' × '+top.away+'.');
  if(pins().length)parts.push('عندك '+pins().length+' مباراة مثبتة.');
  return parts.join(' ');
@@ -2581,7 +2586,7 @@ window.renderGolaraHub=function(){
  grid.innerHTML=
   mini('مباريات تهمك اليوم',String(rel.length))+
   mini('مثبتة عندك',String(pins().length))+
-  mini('فرق تتابعها',String(f.teams.length+(localStorage.getItem('twelve-fav')?1:0)))+
+  mini('فرق تتابعها',String(f.teams.length+((localStorage.getItem('twelve-fav')&&f.teams.indexOf(localStorage.getItem('twelve-fav'))<0)?1:0)))+
   mini('دوريات تتابعها',String(f.leagues.length));
  if(_search)window.golaraSearchMatches(_search,true);
 };
@@ -2621,8 +2626,8 @@ window.golaraSearchMatches=function(value,keep){
  _search=String(value||'').trim();
  var box=document.getElementById('golaraSearchResults');if(!box)return;
  if(!_search){box.innerHTML='';return;}
- var q=_search.toLowerCase();
- var found=today().filter(function(m){return (m.home+' '+m.away+' '+m.league).toLowerCase().indexOf(q)>=0;}).slice(0,8);
+ var norm=function(x){return String(x||'').toLowerCase().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');};var q=norm(_search);
+ var found=today().filter(function(m){return norm(m.home+' '+m.away+' '+m.league).indexOf(q)>=0;}).slice(0,8);
  box.innerHTML=found.length?'<h3 class="sec">نتائج البحث</h3>'+found.map(function(m){return matchCard(m,true);}).join(''):'<p class="note">لا مباراة اليوم بهذا الاسم — جرّب اسم فريق أو دوري آخر</p>';
 };
 window.golaraClearSearch=function(){
@@ -2650,7 +2655,7 @@ function passportData(){
  var correct=0,preds=0;
  try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('twelve-pred-')===0)preds++;});}catch(e){}
  try{(MATCHES||[]).forEach(function(m){var s=localStorage.getItem('twelve-pred-'+m.id);if(s!==null&&m.done){var r=Number(m.hs)>Number(m.as)?0:(Number(m.hs)==Number(m.as)?1:2);if(Number(s)===r)correct++;}});}catch(e){}
- var points=Number(localStorage.getItem('twelve-pts')||0)||0,kick=Number(localStorage.getItem('twelve-goal')||0)||0;
+ var points=Number(localStorage.getItem('twelve-pts')||0)||0,kick=localStorage.getItem('twelve-goal')===null?250:(Number(localStorage.getItem('twelve-goal'))||0);
  var score=points+correct*25+preds*2+pins().length*3+follows().teams.length*5;
  var level=score>=1000?'أسطورة تيفو':score>=500?'قائد المدرج':score>=200?'صوت المدرج':score>=75?'تيفو صاعد':'تيفو جديد';
  return {points:points,correct:correct,preds:preds,kick:kick,score:score,level:level};

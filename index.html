@@ -99,6 +99,36 @@ section{display:none}section.on{display:block}
 .mp-pane{display:none}.mp-pane.on{display:block;animation:fadein .25s ease}
 .ev .ic{width:26px;flex:none;text-align:center}
 html[dir="ltr"] .switch input:checked+i:after{transform:translateX(22px)}
+
+/* تجاوب الجوال */
+html,body{overflow-x:hidden;max-width:100%}
+img,select,input,button{max-width:100%}
+.meta{white-space:normal;overflow-wrap:anywhere}
+.card,.hero,.news-body{overflow-wrap:anywhere}
+.top{flex-wrap:wrap;gap:10px}
+.top>div:last-child{flex:1 1 100%;display:flex;gap:8px;flex-wrap:nowrap;min-width:0}
+.top>div:last-child .icon-btn{flex:none}
+#langSelect{flex:1 1 0;min-width:0;width:auto!important}
+.top .pi-chip{flex:1 1 0;min-width:0;padding:10px 6px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand{min-width:0}.brand small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
+nav{bottom:10px;right:8px;left:8px}
+.nav-in{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.nav-in::-webkit-scrollbar{display:none}
+nav button{flex:1 0 62px;min-width:62px}
+.app{padding-bottom:120px}
+.chips{max-width:100%;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+@media (max-width:420px){
+ .app{padding:10px 10px 120px}
+ .logo{width:42px;height:42px}.brand h1{font-size:21px}.brand small{font-size:11px}
+ .icon-btn{width:40px;height:40px;font-size:17px}
+ #langSelect{padding:9px 6px!important;font-size:13px}
+ .top .pi-chip{font-size:12px;padding:9px 4px}
+ .hero{padding:14px}.hero h2{font-size:20px}
+ .score{font-size:24px}.badge{width:46px;height:46px}
+ nav button{flex-basis:58px;min-width:58px;font-size:10px}
+ nav button .ic{font-size:19px}
+}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body>
 <div class="toast" id="toast"></div>
 <div class="app">

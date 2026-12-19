@@ -1,0 +1,581 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b18"><title>GOLARA — علّق، توقّع، واكسب</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+:root{--bg:#070b18;--card:#111830;--card2:#182040;--line:#232c52;--txt:#f2f5ff;--mut:#8b96bd;--grn:#22c55e;--gold:#f5b301;--pi:#8b5cf6;--red:#ef4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#2a1b5e 0,transparent 60%),radial-gradient(700px 400px at 10% 0,#06351f 0,transparent 55%),var(--bg);color:var(--txt)}
+.app{max-width:480px;margin:0 auto;padding:14px 14px 180px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:6px 2px 12px}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,var(--grn),var(--pi));display:grid;place-items:center;font-size:25px;box-shadow:0 8px 24px rgba(139,92,246,.45)}
+.brand h1{margin:0;font-size:25px}.brand small{color:var(--mut)}
+.icon-btn{position:relative;background:var(--card);border:1px solid var(--line);color:var(--txt);width:44px;height:44px;border-radius:14px;font-size:20px;cursor:pointer}
+.icon-btn .dot{position:absolute;top:8px;inset-inline-end:8px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+.pi-chip{background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;border:none;padding:11px 16px;border-radius:999px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(124,58,237,.45)}
+.hero{background:linear-gradient(135deg,#14532d,#1e1b4b 70%);border:1px solid var(--line);border-radius:22px;padding:18px;position:relative;overflow:hidden}
+.hero:after{content:"⚽";position:absolute;left:-8px;bottom:-26px;font-size:110px;opacity:.14}
+.hero h2{margin:0 0 6px;font-size:24px}.hero p{margin:0;color:#c7d2fe}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-inline-end:6px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+h3.sec{margin:20px 4px 10px;font-size:18px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.league{color:var(--mut);font-size:12px;display:flex;justify-content:space-between}
+.teams{display:flex;justify-content:space-between;align-items:center;margin:12px 0}
+.team{text-align:center;width:34%}.badge{width:52px;height:52px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:18px;color:#fff}
+.score{font-size:30px;font-weight:900}.min{color:var(--red);font-weight:800;font-size:13px;text-align:center}
+.row{display:flex;gap:8px}.row button{flex:1;padding:10px 6px;border-radius:12px;border:1.5px solid var(--line);background:#0c1330;color:var(--txt);font-weight:700;cursor:pointer;font-size:14px}
+.row button.on{border-color:var(--gold);color:var(--gold);background:rgba(245,179,1,.08)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.chips button{flex:none;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--mut);font-weight:700;cursor:pointer}
+.chips button.on{background:var(--grn);color:#04150a;border-color:var(--grn)}
+.avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:linear-gradient(135deg,var(--pi),#db2777);flex:none}
+.comm{display:flex;gap:10px;align-items:center}.comm .info{flex:1;min-width:0}.comm b{font-size:17px;white-space:nowrap}
+.meta{color:var(--mut);font-size:13px;white-space:nowrap}.stars{color:var(--gold);font-weight:800}
+.earn{background:rgba(245,179,1,.12);color:var(--gold);padding:5px 10px;border-radius:999px;font-weight:800;font-size:12px;white-space:nowrap}
+.big-btn{width:100%;padding:15px;border:none;border-radius:16px;background:linear-gradient(135deg,var(--grn),#15803d);color:#04150a;font-size:17px;font-weight:900;cursor:pointer;margin-top:10px}
+.gold-btn{background:linear-gradient(135deg,var(--gold),#d97706);color:#1a1000}
+.pi-btn{background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff}
+.points-hero{text-align:center}.points-hero .num{font-size:46px;font-weight:900;color:var(--gold)}
+.player{display:flex;justify-content:space-between;align-items:center}
+.price{color:var(--grn);font-weight:900}
+.chat{max-height:320px;overflow:auto}.msg{background:#0c1330;border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin:7px 0}
+.msg b{color:var(--grn)}
+input,select{width:100%;padding:13px;border-radius:14px;border:1.5px solid var(--line);background:#0c1330;color:var(--txt);font-size:16px;margin-top:8px}
+.note{color:var(--mut);font-size:13px;text-align:center}
+nav{position:fixed;bottom:72px;right:10px;left:10px;background:rgba(13,18,40,.96);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;z-index:10;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.nav-in{max-width:480px;margin:0 auto;display:flex;padding:8px 6px}
+nav button{flex:1;background:none;border:none;color:var(--mut);font-size:11px;font-weight:700;cursor:pointer;padding:4px 0}
+nav button .ic{display:block;font-size:22px;margin-bottom:2px}
+nav button.on{color:var(--grn)}
+section{display:none}section.on{display:block}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.stat{background:#0c1330;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.stat .v{font-size:20px;font-weight:900}.stat .l{color:var(--mut);font-size:12px}
+.lb{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.lb:last-child{border:none}.rank{width:30px;height:30px;border-radius:50%;background:#0c1330;border:1px solid var(--line);display:grid;place-items:center;font-weight:900}
+.rank.g1{background:var(--gold);color:#1a1000}.rank.g2{background:#c0c7d6;color:#111}.rank.g3{background:#cd7f32;color:#111}
+.toast{position:fixed;top:16px;right:16px;left:16px;max-width:448px;margin:0 auto;background:#0f2a1a;border:1px solid var(--grn);color:#d1fae5;border-radius:16px;padding:13px 16px;z-index:50;display:none;font-weight:700;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.modal{position:fixed;inset:0;background:rgba(3,5,12,.8);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.modal .sheet{background:var(--card);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:20px;width:100%;max-width:480px;max-height:88vh;overflow:auto}
+.timeline{margin-top:10px}.ev{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.ev:last-child{border:none}.ev .t{color:var(--gold);font-weight:900;width:38px;flex:none}
+.switch{position:relative;width:52px;height:30px;flex:none}.switch input{opacity:0;width:100%;height:100%;margin:0;position:absolute;cursor:pointer;z-index:2}
+.switch i{position:absolute;inset:0;background:#0c1330;border:1.5px solid var(--line);border-radius:999px;transition:.2s}
+.switch i:after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:var(--mut);transition:.2s}
+.switch input:checked+i{background:var(--grn)}.switch input:checked+i:after{transform:translateX(-22px);background:#fff}
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.set-row:last-child{border:none}
+.pitch{background:linear-gradient(180deg,#166534,#14532d);border:2px solid rgba(255,255,255,.35);border-radius:18px;padding:14px 8px;position:relative}
+.pitch:before{content:"";position:absolute;inset-inline:8px;top:50%;border-top:2px solid rgba(255,255,255,.3)}
+.frow{display:flex;justify-content:space-around;margin:16px 0;position:relative}
+.fp{text-align:center;color:#fff;font-size:12px;font-weight:700;width:70px}
+.fp .shirt{width:44px;height:44px;margin:0 auto 4px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;font-size:22px}
+.fp.empty{opacity:.55}
+</style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body>
+<div class="toast" id="toast"></div>
+<div class="app">
+<div class="top"><div class="brand"><div class="logo">⚽</div><div><h1>GOLARA</h1><small>GOLARA ⚽ علّق، توقّع، واكسب</small></div></div>
+<div style="display:flex;gap:8px"><button class="icon-btn" onclick="openSheet('notifSheet')">🔔<span class="dot" id="notifDot"></span></button>
+<button class="pi-chip" id="piBtn" onclick="piLogin()">🪙 دخول Pi</button></div></div>
+<p class="note" id="piUser" style="text-align:start"></p>
+
+<section id="matches" class="on">
+<div class="hero"><h2><span class="live-dot"></span>مباريات الليلة</h2><p>تابع النتيجة لحظة بلحظة، علّق بصوتك، وادعم معلقك المفضل بـPi</p></div>
+<div class="chips" id="leagueChips"></div>
+<div id="matchList"></div><h3 class="sec">📊 ترتيب الدوري السعودي</h3><div class="card" id="standings"><p class="note">جاري تحميل الترتيب الحقيقي...</p></div>
+</section>
+
+<section id="predict"><div class="card points-hero"><div class="meta">أهدافي</div><div class="num" id="pts">0</div>
+<div class="meta">توقّع صح واجمع الأهداف — الأوائل يكسبون Pi أسبوعياً 🏆</div></div>
+<h3 class="sec">🎯 توقّع نتائج الليلة</h3><div id="predList"></div>
+<h3 class="sec">🏅 ترتيب المتوقعين</h3><div class="card" id="predBoard"></div></section>
+
+<section id="fantasy"><div class="card points-hero"><div class="meta">أهداف فريقي هذا الأسبوع</div><div class="num" id="fantasyPts">0</div>
+<div class="meta">كأس الأسبوع: الجائزة 50 Pi · رسم الدخول 0.5 Pi</div>
+<div class="stat-grid"><div class="stat"><div class="v" id="budget">100.0</div><div class="l">الميزانية المتبقية</div></div>
+<div class="stat"><div class="v" id="squadCount">0/11</div><div class="l">لاعبو فريقي</div></div>
+<div class="stat"><div class="v" id="rankNow">—</div><div class="l">مركزي في الجدول</div></div></div></div>
+<div class="chips" id="fantasyChips"></div><div class="card" id="leagueBattle"></div><h3 class="sec">⚽ تشكيلتي</h3><div class="pitch" id="pitch"></div>
+<h3 class="sec">اختر نجومك (اضغط للإضافة أو الإزالة)</h3><div id="fantasyList"></div>
+<button class="big-btn gold-btn" onclick="joinTournament()">انضم لكأس الأسبوع — 0.5 Pi</button><p class="note" id="fantasyMsg"></p></section>
+
+<section id="commentators"><div class="hero"><h2>🎙️ صوت المشجع</h2><p>اختر معلقك المفضل، قيّمه وادعمه بـKICK. كل ما ارتفع قيّم الأداءه زاد دخله وفرصته يعلّق من جديد</p></div>
+<h3 class="sec">معلقو الليلة</h3><div id="commentatorList"></div>
+<div class="card"><b style="font-size:18px">صوتك يستاهل ينسمَع؟</b><p class="meta" style="white-space:normal">افتح هتافك الصوتي على أي مباراة، وخلّ المشجعين يقيّمونك ويدعمونك بـPi. قيّم الأداءك يحدد دخلك وفرصك الجاية.</p>
+<button class="big-btn" onclick="openSheet('commentSheet')">🎙️ ابدأ الهتاف على مباراة الليلة</button></div></section>
+
+<section id="room"><h3 class="sec">💬 نقاش المشجعين</h3>
+<div class="chips" id="roomChips"></div>
+<div class="card"><b id="roomTitle"></b><div class="chat" id="chat"></div>
+<input id="chatIn" placeholder="اكتب رأيك للمشجعين..." onkeydown="if(event.key==='Enter')sendMsg()">
+<button class="big-btn" onclick="sendMsg()">مرّر ⚽</button></div></section>
+
+<section id="profile"><div class="card" style="text-align:center">
+<div class="avatar" style="width:76px;height:76px;font-size:36px;margin:0 auto">👤</div>
+<h3 id="profileName" style="margin:10px 0 2px">مشجع GOLARA</h3><div><span class="earn">1️⃣2️⃣ أنت اللاعب الثاني عشر 1️⃣2️⃣</span></div><div class="meta" id="profileHandle">سجّل دخولك بـPi لتفعيل ملفك</div>
+<div class="stat-grid"><div class="stat"><div class="v" id="stPts">0</div><div class="l">هدف توقعات</div></div>
+<div class="stat"><div class="v" id="stCorrect">0</div><div class="l">توقع صحيح</div></div>
+<div class="stat"><div class="v" id="stEarned">0 Pi</div><div class="l">مكاسب Pi</div></div></div></div>
+<div class="card" style="border-color:var(--gold)"><b>🪙 متثبيتة KICK — عملة التطبيق</b>
+<p class="meta" style="white-space:normal">اكسب KICK من قراءة المباراة والهتاف وتشكيلتي، وادعم بها معلقيك وادخل البطولات. تشتريها بـPi وتحوّل أرباحك إلى Pi.</p>
+<div class="card" style="margin:12px 0"><b>🪙 سعر Pi المباشر</b><div id="piPrice" class="meta" style="white-space:normal">جاري جلب السعر الحي…</div><div id="ardaPrice" class="meta" style="white-space:normal"></div></div><div class="points-hero"><div class="num" id="goalBalance">0</div><div class="meta">KICK · كل 100 KICK = 1 Pi</div></div>
+<div class="row" style="margin-top:12px"><button onclick="buyGoal(100,1)">100 KICK<br>بـ1 Pi</button><button onclick="buyGoal(550,5)">550 KICK<br>بـ5 Pi</button><button onclick="buyGoal(1200,10)">1200 KICK<br>بـ10 Pi</button></div>
+<button class="big-btn pi-btn" onclick="withdrawGoal()">حوّل أرباحي إلى Pi 🪙</button>
+<p class="note" id="walletMsg"></p></div>
+<div class="card"><b>⭐ GOLARA نجم المباراة — 1 Pi شهرياً</b>
+<p class="meta" style="white-space:normal">تنبيهات أهداف فورية، إحصائيات أعمق، غرف نقاش خاصة، وشارة مشجع مميز.</p>
+<button class="big-btn gold-btn" onclick="piPay(1,'GOLARA Premium - 1 month')">اشترك وادفع بـPi 🪙</button><p class="note" id="payMsg"></p></div>
+<div class="card"><b>⚙️ خطة اللعب</b>
+<div class="set-row"><span>تنبيهات الأهداف</span><label class="switch"><input type="checkbox" id="setGoalNotif" checked onchange="saveSetting('goal-notif',this.checked);toast(this.checked?'فعّلنا تنبيهات الأهداف ⚽':'أوقفنا تنبيهات الأهداف')"><i></i></label></div>
+<div class="set-row"><span>تنبيهات قبل الملعب</span><label class="switch"><input type="checkbox" id="setMatchNotif" checked onchange="saveSetting('match-notif',this.checked);toast(this.checked?'فعّلنا تنبيهات الملعب 🔔':'أوقفنا تنبيهات الملعب')"><i></i></label></div>
+<div class="set-row"><span>اللغة</span><select id="setLang" style="width:auto;margin:0;padding:8px 12px" onchange="saveSetting('lang',this.value);toast(this.value==='العربية'?'اللغة: العربية':'حفظنا اختيارك — ترجمة الواجهة قيد التطوير')"><option>العربية</option><option>English</option><option>اردو</option></select></div>
+<div class="set-row"><span>فريق قلبي</span><select id="favTeam" style="width:auto;margin:0;padding:8px 12px" onchange="saveFav(this.value)"></select></div>
+</div>
+<p class="note">GOLARA v1.0 — صُنع لمشجعي كرة القدم على Pi Network</p></section>
+</div>
+
+<div class="modal" id="matchSheet"><div class="sheet" id="matchSheetBody"></div></div>
+<div class="modal" id="commentSheet"><div class="sheet">
+<h3 style="margin-top:0">🎙️ ابدأ الهتاف</h3>
+<p class="meta" style="white-space:normal">اختر المباراة وافتح غرفتك الصوتية. المشجعون يدخلون، يقيّمونك بالنجوم، ويدعمونك بـKICK أثناء الهتاف.</p>
+<select id="commentMatch"></select>
+<button class="big-btn" onclick="startCommentary()">🔴 افتح غرفة الهتاف الآن</button>
+<p class="note" id="commentMsg"></p>
+<button class="big-btn" style="background:#0c1330;color:var(--mut);border:1.5px solid var(--line)" onclick="closeSheets()">إغلاق</button>
+</div></div>
+<div class="modal" id="notifSheet"><div class="sheet">
+<h3 style="margin-top:0">🔔 الصافرات</h3><div id="notifList"></div>
+<button class="big-btn" style="background:#0c1330;color:var(--mut);border:1.5px solid var(--line)" onclick="closeSheets()">إغلاق</button>
+</div></div>
+<div class="modal" id="tipSheet"><div class="sheet">
+<h3 style="margin-top:0" id="tipTitle">ادعم بـKICK</h3>
+<div class="row"><button onclick="tipAmount(this,10)">10 KICK</button><button class="on" onclick="tipAmount(this,50)">50 KICK</button><button onclick="tipAmount(this,100)">100 KICK</button><button onclick="tipAmount(this,500)">500 KICK</button></div>
+<button class="big-btn pi-btn" onclick="sendTip()">أرسل الدعم 🪙</button>
+<button class="big-btn" style="background:#0c1330;color:var(--mut);border:1.5px solid var(--line)" onclick="closeSheets()">خارج الملعب</button>
+</div></div>
+
+<footer style="padding:28px 8px 150px;text-align:center;color:var(--mut);font-size:13px;line-height:2">
+<div><b style="color:var(--txt)">GOLARA</b> · علّق، توقّع، واكسب</div>
+<div><a href="#" onclick="showLegal('support');return false" style="color:var(--mut)">الدعم</a> · <a href="#" onclick="showLegal('report');return false" style="color:var(--mut)">الإبلاغ</a> · <a href="#" onclick="showLegal('community');return false" style="color:var(--mut)">إرشادات المجتمع</a> · <a href="#" onclick="showLegal('privacy');return false" style="color:var(--mut)">سياسة الخصوصية</a> · <a href="#" onclick="showLegal('terms');return false" style="color:var(--mut)">الشروط القانونية</a></div>
+<div>النتائج والإحصائيات من مصادر رياضية حية وتُحدّث تلقائياً</div></footer>
+<div class="modal" id="legalSheet"><div class="sheet"><h3 id="legalTitle" style="margin-top:0"></h3><p id="legalBody" class="meta" style="white-space:normal;line-height:1.9"></p><button class="big-btn" style="background:#0c1330;color:var(--mut);border:1.5px solid var(--line)" onclick="closeSheets()">إغلاق</button></div></div>
+<div class="modal" id="loginSheet"><div class="sheet" style="text-align:center">
+<div style="font-size:52px">1️⃣2️⃣</div><h3 style="margin:6px 0">أهلاً بك في الملعب في GOLARA</h3>
+<p class="meta" style="white-space:normal">سجّل دخولك عشان تتثبيت توقعاتك وتشكيلتك ومتثبيتة KICK وتصير ثاني عشر رسمياً</p>
+<button class="big-btn pi-btn" onclick="piLogin()">🪙 الدخول بـPi</button>
+<button class="big-btn" style="background:#fff;color:#111" onclick="googleLogin()">الدخول بـGoogle</button>
+<div style="margin:14px 0;color:var(--mut)">أو برقم الهاتف</div>
+<input id="phoneIn" type="tel" dir="ltr" placeholder="+9665xxxxxxxx" style="text-align:center">
+<button class="big-btn" onclick="phoneLogin()">📱 أرسل رمز التحقق</button>
+<p class="note" id="loginMsg"></p>
+<button class="big-btn" style="background:transparent;color:var(--mut);border:none" onclick="closeSheets();localStorage.setItem('twelve-guest','1')">أكمل كزائر الآن</button>
+</div></div>
+<nav><div class="nav-in">
+<button class="on" onclick="tab(this,'matches')"><span class="ic">⚽</span>الملعب</button>
+<button onclick="tab(this,'predict')"><span class="ic">🎯</span>قراءة المباراة</button>
+<button onclick="tab(this,'fantasy')"><span class="ic">🏆</span>تشكيلتي</button>
+<button onclick="tab(this,'commentators')"><span class="ic">🎙️</span>أصوات الملعب</button>
+<button onclick="tab(this,'room')"><span class="ic">💬</span>المدرج</button>
+<button onclick="tab(this,'profile')"><span class="ic">👤</span>بطاقتي</button>
+</div></nav>
+<script>
+var MATCHES=[];
+var PLAYERS=[];
+var COMMENTATORS=[];
+var BOARD=[];
+var ROOMS={};
+MATCHES.forEach(function(m){ROOMS[m.home+' × '+m.away]=[];});
+var NOTIFS=[];
+var leagueFilter='الكل', currentRoom='', tipTarget='', tipValue=50;
+var fantasyLeague='السعودي';var squads={};try{squads=JSON.parse(localStorage.getItem('twelve-squads')||'{}')||{};}catch(e){squads={};}var squad=Array.isArray(squads[fantasyLeague])?squads[fantasyLeague]:[];
+var pts=Number(localStorage.getItem('twelve-pts')||0);if(!isFinite(pts)||pts<0)pts=0;
+var goalBal=Number(localStorage.getItem('twelve-goal')||250);if(!isFinite(goalBal)||goalBal<0)goalBal=250;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function jsq(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+var _toastTimer=null;function toast(t){var el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(_toastTimer);_toastTimer=setTimeout(function(){el.style.display='none'},3200);}
+function openSheet(id){closeSheets();document.getElementById(id).style.display='flex';
+ if(id==='notifSheet'){document.getElementById('notifDot').style.display='none';}}
+function closeSheets(){['matchSheet','commentSheet','notifSheet','tipSheet','legalSheet','loginSheet'].forEach(function(s){document.getElementById(s).style.display='none';});}
+document.querySelectorAll('.modal').forEach(function(m){m.addEventListener('click',function(e){if(e.target===m)closeSheets();});});
+function matchCard(m,clickable){
+ return '<div class="card" '+(clickable?'role="button" tabindex="0" onclick="openMatch(\''+jsq(m.id)+'\')" onkeydown="if(event.key===\'Enter\')openMatch(\''+jsq(m.id)+'\')" style="cursor:pointer"':'')+'><div class="league"><span>'+esc(m.league)+'</span><span>'+(m.live?'<span class="live-dot"></span>مباشر':m.done?'انتهت':'اليوم '+m.time)+'</span></div>'+
+ '<div class="teams"><div class="team"><div class="badge" style="background:'+m.hc+'">'+esc(m.home.charAt(0))+'</div>'+esc(m.home)+'</div>'+
+ '<div><div class="score">'+((m.live||m.done)?m.hs+' - '+m.as:'ضد')+'</div>'+(m.live?'<div class="min">'+esc(m.min)+'</div>':'')+'</div>'+
+ '<div class="team"><div class="badge" style="background:'+m.ac+'">'+esc(m.away.charAt(0))+'</div>'+esc(m.away)+'</div></div>'+
+ (clickable?'<div class="note">اضغط للتفاصيل والأحداث والهتاف 🎙️</div>':'')+'</div>';
+}
+function renderMatches(){
+ var leagues=['الكل'];MATCHES.forEach(function(m){if(leagues.indexOf(m.league)<0)leagues.push(m.league);});
+ document.getElementById('leagueChips').innerHTML=leagues.map(function(l){
+  return '<button class="'+(l===leagueFilter?'on':'')+'" onclick="setLeague(\''+jsq(l)+'\')">'+l+'</button>';}).join('');
+ var list=MATCHES.filter(function(m){return leagueFilter==='الكل'||m.league===leagueFilter;});
+ document.getElementById('matchList').innerHTML=list.map(function(m){return matchCard(m,true);}).join('')||'<p class="note">لا مباريات في هذا الدوري اليوم</p>';
+}
+function setLeague(l){leagueFilter=l;renderMatches();}
+function openMatch(id){
+ var m=MATCHES.filter(function(x){return String(x.id)===String(id);})[0];if(!m)return;
+ var ev=m.events.length?m.events.map(function(e){return '<div class="ev"><span class="t">'+esc(e[0])+'</span><span>'+esc(e[1])+'</span></div>';}).join(''):'<p class="note">المباراة لم تبدأ بعد — فعّل التنبيه وسنعلمك عند صافرة البداية</p>';
+ document.getElementById('matchSheetBody').innerHTML=matchCard(m,false)+
+ '<h3 class="sec">أحداث المباراة</h3><div class="timeline">'+ev+'</div>'+
+ '<button class="big-btn" onclick="closeSheets();goRoom(\''+jsq(m.home+' × '+m.away)+'\')">💬 ادخل نقاش المشجعين</button>'+
+ '<button class="big-btn pi-btn" onclick="openCommentFor(\''+jsq(m.home+' × '+m.away)+'\')">🎙️ علّق على هذه المباراة</button>'+
+ '<button class="big-btn" style="background:#0c1330;color:var(--mut);border:1.5px solid var(--line)" onclick="closeSheets()">إغلاق</button>';
+ openSheet('matchSheet');
+}
+function renderPredict(){
+ document.getElementById('predList').innerHTML=MATCHES.map(function(m,i){
+  var saved=localStorage.getItem('twelve-pred-'+m.id);
+  return matchCard(m,false).replace(/<\/div>$/,'')+
+  '<div class="row">'+['فوز '+m.home,'تعادل','فوز '+m.away].map(function(t,j){
+   return '<button class="'+(saved==j?'on':'')+'" onclick="predict(this,\''+jsq(m.id)+'\','+j+')">'+esc(t)+'</button>';}).join('')+'</div></div>';
+ }).join('');
+ var board=BOARD.concat([['أنت',pts]]).sort(function(a,b){return b[1]-a[1];});
+ document.getElementById('predBoard').innerHTML=board.map(function(r,i){
+  return '<div class="lb"><span class="rank '+(i<3?'g'+(i+1):'')+'">'+(i+1)+'</span><b style="flex:1">'+esc(r[0])+'</b><span class="earn">'+r[1]+' هدف</span></div>';}).join('');
+}
+function predict(btn,i,j){var m=MATCHES.filter(function(x){return String(x.id)===String(i);})[0];if(m&&(m.live||m.done)){toast('التوقع يُقفل عند صافرة البداية ⏱️');return;}
+ Array.prototype.forEach.call(btn.parentNode.children,function(b){b.className='';});btn.className='on';
+ var first=localStorage.getItem('twelve-pred-'+i)===null;
+ localStorage.setItem('twelve-pred-'+i,j);
+ toast(first?'سجّلنا توقعك 🎯 إذا صحّت النتيجة تكسب +10 أهداف و+5 KICK':'عدّلنا توقعك 🎯');
+ syncProfile();renderPredict();
+}
+function awardPredictions(){var gained=0;MATCHES.forEach(function(m){if(!m.done)return;var sv=localStorage.getItem('twelve-pred-'+m.id);if(sv===null||localStorage.getItem('twelve-awarded-'+m.id))return;var r=Number(m.hs)>Number(m.as)?0:(Number(m.hs)==Number(m.as)?1:2);localStorage.setItem('twelve-awarded-'+m.id,'1');if(Number(sv)===r)gained++;});if(gained){pts+=gained*10;goalBal+=gained*5;localStorage.setItem('twelve-pts',pts);localStorage.setItem('twelve-goal',goalBal);syncWallet();syncProfile();toast('🏆 صحّت '+gained+' من توقعاتك: +'+(gained*10)+' هدفاً و+'+(gained*5)+' KICK');}}
+function setFantasyLeague(l){squads[fantasyLeague]=squad;fantasyLeague=l;squad=squads[l]||[];renderFantasy();}
+function renderFantasy(){
+ var leagues=['السعودي','الإنجليزي','الإسباني','الإيطالي','الألماني','الفرنسي'];
+ document.getElementById('fantasyChips').innerHTML=leagues.map(function(l){return '<button class="'+(l===fantasyLeague?'on':'')+'" onclick="setFantasyLeague(\''+jsq(l)+'\')">'+l+'</button>';}).join('');
+ document.getElementById('leagueBattle').innerHTML='<b>⚔️ معركة مجتمعات الدوريات — بنتائج حقيقية</b><p class="meta" style="white-space:normal">الترتيب محسوب من جداول الدوريات الفعلية: مجموع أهداف فرق كل دوري ومعدل الأهداف في المباراة. الدوري البطل أسبوعياً مشجعوه يكسبون مكافأة KICK 🏆</p>'+(BATTLE.length?BATTLE.map(function(b,i){return '<div class="lb"><span class="rank '+(i<3?'g'+(i+1):'')+'">'+(i+1)+'</span><b style="flex:1">'+b.l+(i===0?' 👑':'')+'</b><span class="meta">معدل '+b.avg+' هدف/مباراة</span><span class="earn">⚽ '+b.goals+' هدف</span></div>';}).join(''):'<p class="note">جاري حساب المعركة من النتائج الحقيقية…</p>');
+ var spent=squad.reduce(function(s,n){var p=PLAYERS.filter(function(x){return x.name===n;})[0];return s+(p?p.price:0);},0);
+ var fpts=squad.reduce(function(s,n){var p=PLAYERS.filter(function(x){return x.name===n;})[0];return s+(p?p.pts:0);},0);
+ document.getElementById('budget').textContent=(100-spent).toFixed(1);
+ document.getElementById('squadCount').textContent=squad.length+'/11';
+ document.getElementById('fantasyPts').textContent=fpts;
+ document.getElementById('rankNow').textContent='—';
+ var byPos={'حارس':[],'دفاع':[],'وسط':[],'هجوم':[]};
+ squad.forEach(function(n){var p=PLAYERS.filter(function(x){return x.name===n;})[0];if(p)byPos[p.pos].push(p);});
+ var rows=[['هجوم',3],['وسط',4],['دفاع',3],['حارس',1]];
+ document.getElementById('pitch').innerHTML=rows.map(function(r){
+  var cells='';for(var k=0;k<r[1];k++){var p=byPos[r[0]][k];
+   cells+='<div class="fp'+(p?'':' empty')+'"><div class="shirt">'+(p?'👕':'➕')+'</div>'+(p?esc(p.name.split(' ')[0]):r[0])+'</div>';}
+  return '<div class="frow">'+cells+'</div>';}).join('');
+ document.getElementById('fantasyList').innerHTML=PLAYERS.filter(function(p){return p.team.indexOf(fantasyLeague)>=0;}).map(function(p){
+  var inSquad=squad.indexOf(p.name)>=0;
+  return '<div class="card player"><div><b>'+esc(p.name)+'</b><div class="meta">'+esc(p.team)+' · '+esc(p.pos)+' · '+p.pts+' هدف'+(p.goals!==undefined?' · ⚽ '+p.goals+' · 🎯 '+p.assists:'')+'</div></div>'+
+  '<div style="text-align:center"><div class="price">'+p.price.toFixed(1)+'M</div>'+
+  '<button onclick="togglePlayer(\''+jsq(p.name)+'\')" style="border:none;background:none;color:'+(inSquad?'var(--red)':'var(--grn)')+';font-weight:800;cursor:pointer;font-size:15px">'+(inSquad?'− إزالة':'+ ضمّه')+'</button></div></div>';
+ }).join('');
+}
+function togglePlayer(name){
+ var i=squad.indexOf(name);
+ if(i>=0){squad.splice(i,1);}
+ else{
+  if(squad.length>=11){toast('فريقك اكتمل 11 لاعباً ⚽');return;}
+  var p=PLAYERS.filter(function(x){return x.name===name;})[0];
+  if(!p){toast('اللاعب غير متاح الآن، حدّث القائمة');return;}
+  var caps={'حارس':1,'دفاع':3,'وسط':4,'هجوم':3};
+  var inPos=squad.filter(function(n){var q=PLAYERS.filter(function(x){return x.name===n;})[0];return q&&q.pos===p.pos;}).length;
+  if(caps[p.pos]&&inPos>=caps[p.pos]){toast('اكتمل مركز '+p.pos+' في تشكيلتك ('+caps[p.pos]+') ⚽ أزل لاعباً أولاً');return;}
+  var spent=squad.reduce(function(s,n){var q=PLAYERS.filter(function(x){return x.name===n;})[0];return s+(q?q.price:0);},0);
+  if(spent+p.price>100){toast('الميزانية ما تكفي 💸 اختر لاعباً أرخص');return;}
+  squad.push(name);toast('انضم '+name+' لفريقك ✅');
+ }
+ squads[fantasyLeague]=squad;localStorage.setItem('twelve-squads',JSON.stringify(squads));renderFantasy();
+}
+function joinTournament(){
+ if(squad.length<5){toast('اختر 5 لاعبين على الأقل قبل دخول البطولة ⚽');return;}
+ piPay(0.5,'GOLARA Fantasy Weekly Tournament');
+}
+function renderCommentators(){
+ document.getElementById('commentatorList').innerHTML=COMMENTATORS.length?COMMENTATORS.map(function(c){
+  return '<div class="card"><div class="comm"><div class="avatar">'+c.emoji+'</div><div class="info"><b>'+esc(c.name)+'</b>'+(c.live?' <span class="min">🔴 مباشر</span>':'')+
+  '<div class="meta"><span class="stars">⭐ '+c.rating+'</span> · '+c.reviews+' قيّم الأداء · '+c.followers+' متابع</div>'+
+  '<div class="meta">'+esc(c.match)+(c.live?' · 🎧 '+c.listeners+' مستمع':'')+'</div></div><span class="earn">كسب '+c.earned+'</span></div>'+
+  '<div class="row" style="margin-top:12px"><button class="'+(localStorage.getItem('twelve-follow-'+c.name)?'on':'')+'" onclick="followBtn(this,\''+jsq(c.name)+'\')">'+(localStorage.getItem('twelve-follow-'+c.name)?'تتابعه ✅':'تابعه')+'</button>'+
+  '<button class="'+(localStorage.getItem('twelve-rate-'+c.name)?'on':'')+'" onclick="rateBtn(this,\''+jsq(c.name)+'\')">'+(localStorage.getItem('twelve-rate-'+c.name)?'⭐⭐⭐⭐⭐':'قيّمه ⭐')+'</button>'+
+  '<button onclick="openTip(\''+jsq(c.name)+'\')">ادعمه بـKICK 🪙</button></div>'+
+  (c.live?'<button class="big-btn" onclick="toast(\'🎧 البث الصوتي يُفعّل بعد تسجيل GOLARA في بوابة مطوري Pi\')">🎧 استمع للهتاف المباشر</button>':'')+'</div>';
+ }).join(''):'<div class="card"><b>لا معلقين مباشرين الآن 🎙️</b><p class="meta" style="white-space:normal">كن أول ثاني عشر يفتح هتافه على مباراة الليلة ويكسب KICK من قيّم الأداء المشجعين.</p></div>';
+ var cm=document.getElementById('commentMatch'),prev=cm.value;
+ cm.innerHTML=MATCHES.map(function(m){
+  return '<option>'+esc(m.home)+' × '+esc(m.away)+(m.live?' (مباشر)':' — '+m.time)+'</option>';}).join('');
+ if(prev)cm.value=prev;
+}
+function followBtn(btn,name){var on=btn.className==='on';btn.className=on?'':'on';btn.textContent=on?'تابعه':'تتابعه ✅';if(on)localStorage.removeItem('twelve-follow-'+name);else localStorage.setItem('twelve-follow-'+name,'1');toast(on?'ألغيت متابعة '+name:'تتابع '+name+' ✅ سنعلمك بهتافه');}
+function rateBtn(btn,name){btn.className='on';btn.textContent='⭐⭐⭐⭐⭐';localStorage.setItem('twelve-rate-'+name,'5');toast('قيّمت '+name+' بخمس نجوم ⭐ تقييمك يرفع دخله وفرصه');}
+function openTip(name){tipTarget=name;document.getElementById('tipTitle').textContent='ادعم '+name+' بـKICK 🪙 رصيدك: '+goalBal+' KICK';openSheet('tipSheet');}
+function tipAmount(btn,v){tipValue=v;Array.prototype.forEach.call(btn.parentNode.children,function(b){b.className='';});btn.className='on';}
+function sendTip(){
+ if(!tipTarget){toast('اختر معلقاً أولاً 🎙️');return;}
+ if(goalBal<tipValue){toast('رصيدك '+goalBal+' KICK ما يكفي — اشترِ KICK بـPi من بطاقتي 🪙');return;}
+ closeSheets();
+ goalBal-=tipValue;localStorage.setItem('twelve-goal',goalBal);syncWallet();
+ toast('أرسلت '+tipValue+' KICK إلى '+tipTarget+' 🎙️ دعمه يتحول عنده إلى Pi');}
+function openCommentFor(label){renderCommentators();var cm=document.getElementById('commentMatch');for(var i=0;i<cm.options.length;i++){if(cm.options[i].text.indexOf(label)===0){cm.selectedIndex=i;break;}}openSheet('commentSheet');}
+function startCommentary(){
+ var m=document.getElementById('commentMatch').value;
+ if(!m){document.getElementById('commentMsg').textContent='لا مباريات متاحة الآن — ارجع عند نزول مباريات الليلة ⚽';return;}
+ localStorage.setItem('twelve-commentary-request',JSON.stringify({match:m,at:Date.now()}));
+ document.getElementById('commentMsg').textContent='سجّلنا طلب هتافك على '+m+' 🎙️ الغرفة الصوتية تُفتح للمشجعين بعد تسجيل GOLARA في بوابة مطوري Pi وتفعيل البث الصوتي.';
+ toast('🎙️ سجّلنا طلب هتافك: '+m);
+}
+function renderRooms(){
+ document.getElementById('roomChips').innerHTML=Object.keys(ROOMS).map(function(r){
+  return '<button class="'+(r===currentRoom?'on':'')+'" onclick="goRoom(\''+jsq(r)+'\')">'+esc(r)+'</button>';}).join('');
+ document.getElementById('roomTitle').innerHTML='<span class="live-dot"></span>'+esc(currentRoom);
+ var msgs=ROOMS[currentRoom]||[];
+ document.getElementById('chat').innerHTML=msgs.length?msgs.map(function(m,idx){
+  return '<div class="msg"><b>'+esc(m[0])+':</b> '+esc(m[1])+'<div style="margin-top:6px;display:flex;gap:8px"><button class="chip" onclick="card(this,\'yellow\','+idx+')">🟨 كرت أصفر <span>'+(m[2]||0)+'</span></button><button class="chip" onclick="card(this,\'red\','+idx+')">🟥 كرت أحمر <span>'+(m[3]||0)+'</span></button></div></div>';}).join(''):'<p class="note">كن أول من يبدأ المدرج 💬</p>';
+ var c=document.getElementById('chat');c.scrollTop=c.scrollHeight;
+}
+function card(btn,type,idx){var msgs=ROOMS[currentRoom]||[];var m=msgs[idx];if(m){var k=type==='yellow'?2:3;m[k]=(m[k]||0)+1;var sp=btn.querySelector('span');if(sp)sp.textContent=m[k];}toast(type==='yellow'?'🟨 كرت أصفر! الحكم أنذر':'🟥 كرت أحمر! طرد مباشر');}
+function goRoom(r){currentRoom=r;renderRooms();
+ Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b,i){b.className=i===4?'on':'';});
+ ['matches','predict','fantasy','commentators','room','profile'].forEach(function(s){document.getElementById(s).className=s==='room'?'on':'';});
+ window.scrollTo(0,0);}
+function sendMsg(){
+ var v=document.getElementById('chatIn').value.trim();if(!v)return;
+ if(!currentRoom){toast('اختر غرفة مباراة أولاً 💬');return;}
+ if(!ROOMS[currentRoom])ROOMS[currentRoom]=[];
+ ROOMS[currentRoom].push(['أنت',v,0,0]);document.getElementById('chatIn').value='';renderRooms();
+}
+function renderNotifs(){var d=document.getElementById('notifDot');if(d)d.style.display=NOTIFS.length?'block':'none';
+ document.getElementById('notifList').innerHTML=NOTIFS.length?NOTIFS.map(function(n){
+  return '<div class="lb"><span style="font-size:22px">'+n[0]+'</span><div style="flex:1"><div>'+esc(n[1])+'</div><div class="meta">'+esc(n[2])+'</div></div></div>';}).join(''):'<p class="note">لا تنبيهات بعد — سنعلمك بالأهداف وبداية مباريات فريقك 🔔</p>';
+}
+function syncProfile(){
+ document.getElementById('pts').textContent=pts;
+ document.getElementById('stPts').textContent=pts;
+ var correct=0;MATCHES.forEach(function(m){var s=localStorage.getItem('twelve-pred-'+m.id);if(s!==null&&m.done){var r=Number(m.hs)>Number(m.as)?0:(Number(m.hs)==Number(m.as)?1:2);if(Number(s)===r)correct++;}});
+ document.getElementById('stCorrect').textContent=correct;
+ document.getElementById('stEarned').textContent=(localStorage.getItem('twelve-earned-pi')||'0')+' Pi';
+}
+
+function syncWallet(){var el=document.getElementById('goalBalance');if(el)el.textContent=goalBal;}
+function buyGoal(amount,pi){
+ if(!piReady){toast('شراء KICK بـPi يشتغل داخل Pi Browser بعد تسجيل التطبيق 🪙');return;}
+ piPay(pi,'GOLARA: buy '+amount+' KICK');
+}
+function withdrawGoal(){
+ if(goalBal<100){toast('الحد الأدنى للتحويل 100 KICK = 1 Pi 🪙 رصيدك '+goalBal);return;}
+ var amt=Math.floor(goalBal/100);
+ localStorage.setItem('twelve-withdraw-request',JSON.stringify({pi:amt,kick:amt*100,at:Date.now()}));
+ toast('سجّلنا طلب تحويل '+amt+' Pi 🪙 يُنفذ بعد ربط دفع Pi رسمياً');
+ document.getElementById('walletMsg').textContent='طلبك مسجل ('+amt+' Pi مقابل '+(amt*100)+' KICK). التحويل إلى محفظة Pi يُفعّل بعد تسجيل GOLARA في بوابة مطوري Pi، ورصيدك يبقى كما هو حتى التنفيذ.';
+}
+function saveSetting(k,v){localStorage.setItem('twelve-set-'+k,typeof v==='boolean'?(v?'1':'0'):v);}
+function restoreSettings(){var g=localStorage.getItem('twelve-set-goal-notif');if(g!==null)document.getElementById('setGoalNotif').checked=g==='1';var m=localStorage.getItem('twelve-set-match-notif');if(m!==null)document.getElementById('setMatchNotif').checked=m==='1';var l=localStorage.getItem('twelve-set-lang');if(l)document.getElementById('setLang').value=l;}
+function saveFav(v){localStorage.setItem('twelve-fav',v);toast('فريقك المفضل: '+v+' ❤️ سننبهك بمبارياته أولاً');}
+function tab(btn,id){
+ Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.className='';});btn.className='on';
+ ['matches','predict','fantasy','commentators','room','profile'].forEach(function(s){
+  document.getElementById(s).className=s===id?'on':'';});
+ window.scrollTo(0,0);
+}
+/* نتائج مباشرة حقيقية مجانية من ESPN بدون مفتاح، تحديث كل دقيقة */
+var ESPN_LEAGUES=[['ksa.1','الدوري السعودي'],['eng.1','الدوري الإنجليزي'],['esp.1','الدوري الإسباني'],['ita.1','الدوري الإيطالي'],['ger.1','الدوري الألماني'],['fra.1','الدوري الفرنسي'],['uefa.champions','دوري أبطال أوروبا']];
+var TEAM_AR={'Al-Hilal':'الهلال','Al-Nassr':'النصر','Al-Ahli':'الأهلي','Al-Ittihad':'الاتحاد','Al-Shabab':'الشباب','Al-Qadsiah':'القادسية','Al-Riyadh':'الرياض','Al-Ettifaq':'الاتفاق','Al-Taawoun':'التعاون','Al-Fateh':'الفتح','Liverpool':'ليفربول','Manchester City':'مانشستر سيتي','Arsenal':'أرسنال','Real Madrid':'ريال مدريد','Barcelona':'برشلونة'};
+function arTeam(n){return TEAM_AR[n]||n;}
+function loadLiveScores(){
+ var jobs=ESPN_LEAGUES.map(function(lg){
+  return fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+lg[0]+'/scoreboard')
+   .then(function(r){return r.json();})
+   .then(function(d){return (d.events||[]).map(function(e){
+     var c=e.competitions[0],st=e.status.type.state;
+     var home=c.competitors.filter(function(x){return x.homeAway==='home';})[0]||c.competitors[0];
+     var away=c.competitors.filter(function(x){return x.homeAway==='away';})[0]||c.competitors[1];
+     var dt=new Date(e.date);
+     return {id:e.id,league:lg[1],home:arTeam(home.team.shortDisplayName||home.team.displayName),
+      away:arTeam(away.team.shortDisplayName||away.team.displayName),
+      hc:'#'+(/^[0-9a-fA-F]{6}$/.test(home.team.color||'')?home.team.color:'2563eb'),ac:'#'+(/^[0-9a-fA-F]{6}$/.test(away.team.color||'')?away.team.color:'374151'),
+      hs:home.score,as:away.score,live:st==='in',done:st==='post',
+      min:e.status.displayClock||'',
+      time:dt.toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Riyadh'}),
+      date:dt.toLocaleDateString('ar-SA',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Riyadh'}),
+      events:(c.details||[]).filter(function(x){return x.scoringPlay||x.redCard||x.yellowCard;}).map(function(x){
+        return [x.clock?x.clock.displayValue:'', (x.scoringPlay?'⚽ هدف':x.redCard?'🟥 بطاقة حمراء':'🟨 بطاقة صفراء')+(x.athletesInvolved&&x.athletesInvolved[0]?' — '+x.athletesInvolved[0].displayName:'')];})};
+   });}).catch(function(){return [];});
+ });
+ Promise.all(jobs).then(function(all){
+  var list=[].concat.apply([],all);
+  if(list.length){
+   list.sort(function(a,b){return (b.live-a.live)||(a.done-b.done);});
+   MATCHES=list.slice(0,40);MATCHES.forEach(function(m){var k=m.home+' × '+m.away;if(!ROOMS[k])ROOMS[k]=[];});if(!currentRoom&&MATCHES.length)currentRoom=MATCHES[0].home+' × '+MATCHES[0].away;
+   awardPredictions();renderMatches();renderPredict();renderRooms();renderCommentators();fillFavTeams();syncProfile();
+   var live=MATCHES.filter(function(m){return m.live;}).length;
+   if(!window._liveToast){window._liveToast=1;toast(live?('🔴 '+live+' مباراة مباشرة الآن — نتائج حقيقية'):'⚽ حدّثنا الملعب بنتائج ومواعيد حقيقية');}
+  }
+ });
+}
+loadLiveScores();setInterval(loadLiveScores,10000);
+/* فانتازي حقيقية: لاعبون وإحصائيات فعلية من الدوري السعودي عبر ESPN مجاناً */
+var FANTASY_LEAGUES=[['ksa.1','السعودي'],['eng.1','الإنجليزي'],['esp.1','الإسباني'],['ita.1','الإيطالي'],['ger.1','الألماني'],['fra.1','الفرنسي']];
+var POS_AR={'Goalkeeper':'حارس','Defender':'دفاع','Midfielder':'وسط','Forward':'هجوم'};
+function statVal(a,cat,name){try{var cats=a.statistics.splits.categories;for(var i=0;i<cats.length;i++){if(cats[i].name===cat){for(var j=0;j<cats[i].stats.length;j++){if(cats[i].stats[j].name===name)return cats[i].stats[j].value||0;}}}}catch(e){}return 0;}
+var FANTASY_TEAMS=[
+ ['ksa.1','السعودي',[[929,'الهلال'],[817,'النصر'],[8346,'الأهلي']]],
+ ['eng.1','الإنجليزي',[[359,'Arsenal'],[363,'Chelsea'],[362,'Aston Villa']]],
+ ['esp.1','الإسباني',[[83,'Barcelona'],[1068,'Atlético Madrid'],[93,'Athletic Club']]],
+ ['ita.1','الإيطالي',[[103,'AC Milan'],[104,'AS Roma'],[105,'Atalanta']]],
+ ['ger.1','الألماني',[[132,'Bayern Munich'],[124,'Borussia Dortmund'],[131,'Bayer Leverkusen']]],
+ ['fra.1','الفرنسي',[[174,'AS Monaco'],[175,'Lens'],[166,'Lille']]]];
+function loadFantasy(){
+ PLAYERS=[];
+ var chain=Promise.resolve();
+ FANTASY_TEAMS.forEach(function(lg){
+  chain=chain.then(function(){
+   return Promise.all(lg[2].map(function(t){
+    return fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+lg[0]+'/teams/'+t[0]+'/roster?season='+new Date().getFullYear())
+     .then(function(r){return r.json();})
+     .then(function(rd){return (rd.athletes||[]).map(function(a){
+       var goals=statVal(a,'offensive','totalGoals'),assists=statVal(a,'offensive','goalAssists'),apps=statVal(a,'general','appearances'),yc=statVal(a,'general','yellowCards'),rc=statVal(a,'general','redCards'),saves=statVal(a,'goalKeeping','saves');
+       var pts=Math.round(goals*4+assists*3+apps*2+saves/3-yc-rc*3);
+       return {name:a.displayName,team:t[1]+' · '+lg[1],pos:POS_AR[(a.position||{}).displayName]||'وسط',price:Math.min(14,Math.max(4,Math.round((4+pts/14)*2)/2)),pts:pts,goals:goals,assists:assists,apps:apps};
+     });}).catch(function(){return [];});
+   })).then(function(all){
+     var top=[].concat.apply([],all).filter(function(x){return x.apps>0;}).sort(function(a,b){return b.pts-a.pts;}).slice(0,8);
+     PLAYERS=PLAYERS.concat(top);renderFantasy();
+   });
+  });
+ });
+ chain.then(function(){if(PLAYERS.length)toast('🏆 فانتازي حقيقية من الدوريات الخمس والسعودي: '+PLAYERS.length+' لاعباً');});
+}
+loadFantasy();
+/* جدول ترتيب حقيقي للدوري السعودي */
+fetch('https://site.api.espn.com/apis/v2/sports/soccer/ksa.1/standings')
+ .then(function(r){return r.json();})
+ .then(function(d){
+  var entries=d.children[0].standings.entries;
+  document.getElementById('standings').innerHTML=entries.map(function(e,i){
+   var st={};e.stats.forEach(function(s){st[s.name]=s.displayValue;});
+   return '<div class="lb"><span class="rank '+(i<3?'g'+(i+1):'')+'">'+(i+1)+'</span>'+
+    '<b style="flex:1">'+esc(arTeam(e.team.shortDisplayName||e.team.displayName))+'</b>'+
+    '<span class="meta">لعب '+st.gamesPlayed+' · فارق '+st.pointDifferential+'</span>'+
+    '<span class="earn">'+st.points+' نقطة</span></div>';
+  }).join('');
+ }).catch(function(){document.getElementById('standings').innerHTML='<p class="note">تعذر تحميل الترتيب الآن</p>';});
+var LEGAL={
+ support:['الدعم','لأي مشكلة في حسابك أو متثبيتة KICK أو الدفع بـPi، راسلنا على golara.app.football@gmail.com وسنرد عليك. لا تشارك كلمة مرور متثبيتتك أو عبارتها السرية مع أي شخص أبداً.'],
+ report:['الإبلاغ','إذا رأيت هتافاً أو محتوى مسيئاً أو غشاً في قراءة المباراة أو تشكيلتي، بلّغ عنه على golara.app.football@gmail.com وسنراجعه. الإبلاغات سرية ولا يظهر اسمك للمُبلَّغ عنه.'],
+ community:['إرشادات المجتمع','GOLARA مكان للمشجعين: احترم غيرك، لا إساءة ولا عنصرية ولا سبّ، لا روابط بث غير قانونية، لا غش ولا حسابات وهمية. المخالفة قد توقف حسابك ومكاسبك.'],
+ privacy:['سياسة الخصوصية','إذا دخلت بـGoogle نحفظ الحد الأدنى فقط في قاعدة بيانات GOLARA على Firebase: اسمك وبريدك وصورتك وأهدافك ورصيد KICK، وكل مستخدم يصل لبياناته فقط. الدخول كزائر يبقي بياناتك على جهازك. لا نبيع بياناتك ولا نشاركها إلا لتشغيل الدفع عبر Pi أو بطلب قانوني.'],
+ terms:['الشروط القانونية','KICK عملة داخلية للتطبيق تُشترى بـPi وتُحوّل أرباحها إلى Pi بسعر 100 KICK = 1 Pi. قراءة المباراة وتشكيلتي للترفيه والمنافسة بالأهداف، والجوائز تُصرف بـPi حسب قواعد كل بطولة. لا بث للمباريات داخل GOLARA احتراماً لحقوق النقل.']};
+function showLegal(k){document.getElementById('legalTitle').textContent=LEGAL[k][0];document.getElementById('legalBody').textContent=LEGAL[k][1];openSheet('legalSheet');}
+function loadPiPrice(){
+ fetch('https://api.coingecko.com/api/v3/simple/price?ids=pi-network&vs_currencies=usd,sar&include_24hr_change=true')
+ .then(function(r){return r.json();}).then(function(d){
+  var pi=d['pi-network'];if(!pi)return;
+  var ch=pi.usd_24h_change||0;
+  document.getElementById('piPrice').innerHTML='1 Pi = <b style="color:var(--txt)">$'+pi.usd.toFixed(4)+'</b> · '+pi.sar.toFixed(3)+' ريال · <span style="color:'+(ch>=0?'var(--grn)':'var(--red)')+'">'+(ch>=0?'▲':'▼')+' '+Math.abs(ch).toFixed(2)+'% اليوم</span>';
+  document.getElementById('ardaPrice').textContent='قيمة KICK: كل 100 KICK = 1 Pi، أي 1 KICK ≈ $'+(pi.usd/100).toFixed(5)+' — تتغير قيمتها مع سعر Pi في السوق مثل آلية Pi نفسها.';
+ }).catch(function(){});
+}
+loadPiPrice();setInterval(loadPiPrice,15000);
+function applyUser(name,email){if(name)document.getElementById('profileName').textContent=name;document.getElementById('profileHandle').textContent=email?('مسجل بـGoogle: '+email):'مشجع GOLARA';}
+window.applyUser=applyUser;
+function googleLogin(){if(window.firebaseGoogleLogin){window.firebaseGoogleLogin();return;}
+ if(!window.google||!google.accounts){document.getElementById('loginMsg').textContent='جاري التسديد ⚽ لحظة وحاول مجدداً';return;}
+ google.accounts.id.initialize({client_id:'502452384383-ppqpgabh669k21urd4h10j5oj5gu6cbr.apps.googleusercontent.com',callback:function(r){
+   try{var pl=JSON.parse(atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+   localStorage.setItem('golara-user',JSON.stringify({name:pl.name,email:pl.email,picture:pl.picture}));
+   applyUser(pl.name,pl.email);
+   document.getElementById('loginMsg').textContent='أهلاً '+pl.name+' ⚽ تم دخولك بـGoogle';
+   setTimeout(closeSheets,800);}catch(e){document.getElementById('loginMsg').textContent='تسلل! حاول مجدداً';}
+ }});
+ google.accounts.id.prompt();
+}
+function phoneLogin(){var v=document.getElementById('phoneIn').value.replace(/[\s-]/g,'');
+ if(!/^\+?[0-9]{9,15}$/.test(v)){document.getElementById('loginMsg').textContent='اكتب رقم هاتف صحيح بصيغة دولية مثل +9665xxxxxxxx';return;}
+ document.getElementById('loginMsg').textContent='حفظنا رقمك '+v+' على جهازك — رمز التحقق يُفعّل بعد ربط خدمة رسائل SMS بالتطبيق، ولن يصلك رمز الآن.';
+ localStorage.setItem('twelve-phone',v);}
+if(!localStorage.getItem('twelve-guest')&&!localStorage.getItem('golara-user')){setTimeout(function(){openSheet('loginSheet');},600);}
+var BATTLE=[];
+function loadBattle(){
+ var codes=[['ksa.1','السعودي'],['eng.1','الإنجليزي'],['esp.1','الإسباني'],['ita.1','الإيطالي'],['ger.1','الألماني'],['fra.1','الفرنسي']];
+ var chain=Promise.resolve();BATTLE=[];
+ codes.forEach(function(c){
+  chain=chain.then(function(){
+   return fetch('https://site.api.espn.com/apis/v2/sports/soccer/'+c[0]+'/standings')
+    .then(function(r){return r.json();})
+    .then(function(d){
+      var entries=d.children[0].standings.entries,goals=0,games=0;
+      entries.forEach(function(e){var st={};e.stats.forEach(function(s){st[s.name]=parseFloat(s.displayValue)||0;});goals+=st.pointsFor||0;games+=st.gamesPlayed||0;});
+      BATTLE.push({l:c[1],goals:goals,avg:games?(goals/(games/2)).toFixed(2):'0'});
+      BATTLE.sort(function(a,b){return parseFloat(b.avg)-parseFloat(a.avg);});renderFantasy();
+    }).catch(function(){});
+  });
+ });
+}
+loadBattle();setInterval(loadBattle,60000);setInterval(loadFantasy,300000);
+function fillFavTeams(){var sel=document.getElementById('favTeam');if(!sel)return;var teams=[];MATCHES.forEach(function(m){[m.home,m.away].forEach(function(t){if(teams.indexOf(t)<0)teams.push(t);});});if(!teams.length)return;var cur=localStorage.getItem('twelve-fav');sel.innerHTML=teams.map(function(t){return '<option>'+esc(t)+'</option>';}).join('');if(cur)sel.value=cur;}
+var piReady=false, piUser=null;
+var inPiBrowser=/PiBrowser/i.test(navigator.userAgent||'');
+try{if(window.Pi){Pi.init({version:'2.0',sandbox:true});piReady=inPiBrowser;}}catch(e){}
+function piLogin(){
+ if(!piReady){toast('افتح GOLARA داخل Pi Browser لدخول الملعب بحساب Pi 🪙');return;}
+ Pi.authenticate(['username','payments'],function(){}).then(function(auth){
+  piUser=auth.user.username;
+  document.getElementById('piUser').textContent='أهلاً يا ثاني عشر @'+piUser+' 1️⃣2️⃣';
+  document.getElementById('piBtn').textContent='✅ متصل بـPi';
+  document.getElementById('profileName').textContent='@'+piUser;
+  document.getElementById('profileHandle').textContent='مشجع موثّق على Pi Network 🪙';
+  closeSheets();toast('أهلاً بك في الملعب يا ثاني عشر @'+piUser+' 1️⃣2️⃣');
+ }).catch(function(){toast('تعذر دخول الملعب، حاول مرة ثانية');});
+}
+function piPay(amount,memo){
+ if(!piReady){toast('الدفع بـPi يشتغل داخل Pi Browser بعد تسجيل التطبيق في بوابة مطوري Pi 🪙');return;}
+ Pi.createPayment({amount:amount,memo:memo,metadata:{app:'golara'}},{
+  onReadyForServerApproval:function(){},
+  onReadyForServerCompletion:function(){toast('استلمنا الدفع ⭐ يكتمل بعد تحقق خادم GOLARA منه');},
+  onCancel:function(){toast('أُلغي الدفع');},
+  onError:function(){toast('صار خطأ في الدفع، حاول مرة ثانية');}});
+}
+(function init(){
+ restoreSettings();renderMatches();renderPredict();renderFantasy();renderCommentators();renderRooms();renderNotifs();syncProfile();syncWallet();
+ var teams=[];MATCHES.forEach(function(m){[m.home,m.away].forEach(function(t){if(teams.indexOf(t)<0)teams.push(t);});});
+ document.getElementById('favTeam').innerHTML=teams.map(function(t){return '<option>'+esc(t)+'</option>';}).join('');
+ var fav=localStorage.getItem('twelve-fav');if(fav)document.getElementById('favTeam').value=fav;
+ try{var su=JSON.parse(localStorage.getItem('golara-user')||'null');if(su&&su.name)applyUser(su.name,su.email);}catch(e){}
+ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+})();
+</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+const app=initializeApp({apiKey:"AIzaSyBSdKCWxk7l6T_OPWlZ2MK2_LB9UjOZHG4",authDomain:"golara-518123.firebaseapp.com",projectId:"golara-518123",storageBucket:"golara-518123.firebasestorage.app",messagingSenderId:"502452384383",appId:"1:502452384383:web:94dac92f2778bfc8dbc54a"});
+const auth=getAuth(app),db=getFirestore(app);
+let cloudUid=null,cloudLoaded=false;
+async function cloudLoad(u){
+ const ref=doc(db,'users',u.uid),snap=await getDoc(ref);
+ if(snap.exists()){const d=snap.data();
+  if(typeof d.points==='number'){localStorage.setItem('twelve-pts',d.points);window.pts=d.points;}
+  if(typeof d.kick==='number'){localStorage.setItem('twelve-goal',d.kick);window.goalBal=d.kick;}
+  if(typeof syncWallet==='function')syncWallet();
+  if(typeof syncProfile==='function')syncProfile();
+  if(typeof renderPredict==='function')renderPredict();
+ }else{
+  await setDoc(ref,{name:u.displayName,email:u.email,picture:u.photoURL,points:parseInt(localStorage.getItem('twelve-pts')||'0'),kick:parseInt(localStorage.getItem('twelve-goal')||'250'),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+ }
+ cloudUid=u.uid;cloudLoaded=true;
+}
+async function cloudSave(){
+ if(!cloudUid||!cloudLoaded)return;
+ try{await setDoc(doc(db,'users',cloudUid),{points:parseInt(localStorage.getItem('twelve-pts')||'0'),kick:parseInt(localStorage.getItem('twelve-goal')||'250'),updatedAt:serverTimestamp()},{merge:true});}catch(e){}
+}
+window.firebaseGoogleLogin=async function(){
+ try{const r=await signInWithPopup(auth,new GoogleAuthProvider());const u=r.user;
+  try{await cloudLoad(u);}catch(e){}
+  if(window.applyUser)window.applyUser(u.displayName,u.email);
+  localStorage.setItem('golara-user',JSON.stringify({name:u.displayName,email:u.email,picture:u.photoURL}));
+  document.getElementById('loginMsg').textContent='أهلاً '+u.displayName+' ⚽ تم دخولك وحفظ حسابك';
+  setTimeout(closeSheets,800);
+ }catch(e){document.getElementById('loginMsg').textContent='تسلل! ما اكتمل الدخول، حاول مجدداً';}
+};
+onAuthStateChanged(auth,async function(u){if(u){localStorage.setItem('golara-user',JSON.stringify({name:u.displayName,email:u.email,picture:u.photoURL}));if(window.applyUser)window.applyUser(u.displayName,u.email);try{await cloudLoad(u);}catch(e){}}});
+setInterval(cloudSave,15000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')cloudSave();});
+</script>
+</body></html>

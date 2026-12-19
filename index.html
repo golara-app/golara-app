@@ -207,6 +207,13 @@ nav button{flex:1 0 62px;min-width:62px}
 .comm .meta{white-space:normal;line-height:1.5}
 .news-meta{flex-wrap:wrap}
 @media (max-width:420px){.st-row{grid-template-columns:30px minmax(0,1fr) auto;column-gap:7px;padding:8px 4px}.st-team{font-size:14px}.st-stats{font-size:11px}.st-pts{padding:4px 8px;font-size:11.5px}}
+
+.news-clubbar{display:flex;gap:8px;margin:2px 2px 4px;align-items:stretch}
+.news-clubbar input{flex:1;min-width:0;padding:10px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--txt);font-weight:700;font-size:14px}
+.news-clubbar button{flex:none;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--gold);font-weight:800;cursor:pointer}
+#newsClubChips button{display:inline-flex;align-items:center;gap:6px}
+#newsClubChips button img{width:20px;height:20px;object-fit:contain;flex:none}
+#newsFilterInfo{margin:0 4px 6px;color:var(--gold);font-weight:800}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body>
 <div class="toast" id="toast"></div><button id="newsAlert" type="button" onclick="openNewsAlert()" aria-live="polite"></button>
 <div class="app">
@@ -226,6 +233,9 @@ nav button{flex:1 0 62px;min-width:62px}
 <section id="news">
 <div class="hero"><h2><span class="live-dot"></span>📰 أخبار الملعب</h2><p>أخبار حقيقية من الدوريات الكبرى والسعودي، تتحدث لحظة بلحظة يا تيفو</p></div>
 <div class="chips" id="newsChips"></div>
+<div class="news-clubbar"><input id="newsClubSearch" type="search" placeholder="ابحث عن نادٍ…" aria-label="ابحث عن نادٍ" oninput="setNewsClubSearch(this.value)"><button id="newsClubClear" onclick="clearNewsClubFilter()" style="display:none">✖ مسح الفلتر</button></div>
+<div class="chips" id="newsClubChips"></div>
+<div class="meta" id="newsFilterInfo"></div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 2px">
 <span class="meta" id="newsUpdated"></span>
 <button id="newsRefreshBtn" onclick="loadNews(true)" style="flex:none;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--grn);font-weight:800;cursor:pointer">🔄 تحديث الأخبار</button>
@@ -356,6 +366,13 @@ Object.keys(_HOME_I18N).forEach(function(k){I18N_DICT[k]=Object.assign(I18N_DICT
 var _THEME_I18N={en:{'المظهر':'Appearance','🌙 داكن':'🌙 Dark','☀️ فاتح':'☀️ Light','🔄 تلقائي':'🔄 Auto','🌙 المظهر الداكن':'🌙 Dark mode'},ur:{'المظهر':'تھیم','🌙 داكن':'🌙 تاریک','☀️ فاتح':'☀️ روشن','🔄 تلقائي':'🔄 خودکار','🌙 المظهر الداكن':'🌙 تاریک تھیم'},es:{'المظهر':'Apariencia','🌙 داكن':'🌙 Oscuro','☀️ فاتح':'☀️ Claro','🔄 تلقائي':'🔄 Automático','🌙 المظهر الداكن':'🌙 Modo oscuro'},fr:{'المظهر':'Apparence','🌙 داكن':'🌙 Sombre','☀️ فاتح':'☀️ Clair','🔄 تلقائي':'🔄 Auto','🌙 المظهر الداكن':'🌙 Mode sombre'},pt:{'المظهر':'Aparência','🌙 داكن':'🌙 Escuro','☀️ فاتح':'☀️ Claro','🔄 تلقائي':'🔄 Automático','🌙 المظهر الداكن':'🌙 Modo escuro'}};
 var _SND_I18N={en:{'🔊 أصوات GOLARA':'🔊 GOLARA sounds','مستوى الصوت':'Sound level','تجربة الأصوات':'Try the sounds','▶️ اسمعها':'▶️ Listen','🔊 تشغيل الصوت':'🔊 Sound on','🔇 كتم الصوت':'🔇 Mute'},ur:{'🔊 أصوات GOLARA':'🔊 GOLARA آوازیں','مستوى الصوت':'آواز کی سطح','تجربة الأصوات':'آوازیں آزمائیں','▶️ اسمعها':'▶️ سنیں','🔊 تشغيل الصوت':'🔊 آواز چالو','🔇 كتم الصوت':'🔇 خاموش'},es:{'🔊 أصوات GOLARA':'🔊 Sonidos GOLARA','مستوى الصوت':'Nivel de sonido','تجربة الأصوات':'Probar sonidos','▶️ اسمعها':'▶️ Escuchar','🔊 تشغيل الصوت':'🔊 Activar sonido','🔇 كتم الصوت':'🔇 Silenciar'},fr:{'🔊 أصوات GOLARA':'🔊 Sons GOLARA','مستوى الصوت':'Niveau sonore','تجربة الأصوات':'Essayer les sons','▶️ اسمعها':'▶️ Écouter','🔊 تشغيل الصوت':'🔊 Activer le son','🔇 كتم الصوت':'🔇 Couper le son'},pt:{'🔊 أصوات GOLARA':'🔊 Sons GOLARA','مستوى الصوت':'Nível do som','تجربة الأصوات':'Testar sons','▶️ اسمعها':'▶️ Ouvir','🔊 تشغيل الصوت':'🔊 Ligar som','🔇 كتم الصوت':'🔇 Silenciar'}};
 Object.keys(_SND_I18N).forEach(function(k){I18N_DICT[k]=Object.assign(I18N_DICT[k]||{},_SND_I18N[k]);});
+var _CLUB_I18N={en:{'ابحث عن نادٍ…':'Search a club…','ابحث عن نادٍ':'Search a club','✖ مسح الفلتر':'✖ Clear filter','كل الأندية':'All clubs','اختر نادياً أو ابحث باسمه':'Pick a club or search by name','جاري تحميل الأندية...':'Loading clubs...','لا أخبار عن هذا النادي الآن':'No news about this club right now'},
+ur:{'ابحث عن نادٍ…':'کلب تلاش کریں…','ابحث عن نادٍ':'کلب تلاش کریں','✖ مسح الفلتر':'✖ فلٹر صاف کریں','كل الأندية':'تمام کلب','اختر نادياً أو ابحث باسمه':'کلب چنیں یا نام سے تلاش کریں','جاري تحميل الأندية...':'کلب لوڈ ہو رہے ہیں...','لا أخبار عن هذا النادي الآن':'اس کلب کی خبریں ابھی نہیں'},
+es:{'ابحث عن نادٍ…':'Busca un club…','ابحث عن نادٍ':'Busca un club','✖ مسح الفلتر':'✖ Borrar filtro','كل الأندية':'Todos los clubes','اختر نادياً أو ابحث باسمه':'Elige un club o búscalo por nombre','جاري تحميل الأندية...':'Cargando clubes...','لا أخبار عن هذا النادي الآن':'Sin noticias de este club ahora'},
+fr:{'ابحث عن نادٍ…':'Rechercher un club…','ابحث عن نادٍ':'Rechercher un club','✖ مسح الفلتر':'✖ Effacer le filtre','كل الأندية':'Tous les clubs','اختر نادياً أو ابحث باسمه':'Choisis un club ou cherche par nom','جاري تحميل الأندية...':'Chargement des clubs...','لا أخبار عن هذا النادي الآن':'Aucune actualité sur ce club'},
+pt:{'ابحث عن نادٍ…':'Pesquisar um clube…','ابحث عن نادٍ':'Pesquisar um clube','✖ مسح الفلتر':'✖ Limpar filtro','كل الأندية':'Todos os clubes','اختر نادياً أو ابحث باسمه':'Escolha um clube ou pesquise pelo nome','جاري تحميل الأندية...':'Carregando clubes...','لا أخبار عن هذا النادي الآن':'Sem notícias deste clube agora'}};
+Object.keys(_CLUB_I18N).forEach(function(k){I18N_DICT[k]=Object.assign(I18N_DICT[k]||{},_CLUB_I18N[k]);});
+
 Object.keys(_THEME_I18N).forEach(function(k){I18N_DICT[k]=Object.assign(I18N_DICT[k]||{},_THEME_I18N[k]);});
 function i18nTranslateText(txt){
  if(currentLang==='ar'||!txt)return txt;
@@ -985,6 +1002,8 @@ function tab(btn,id){
    إسباني/فرنسي/برتغالي من Google News بلغة الواجهة، وأردو بديل إنجليزي موسوم بوضوح */
 var NEWS_LEAGUES=[['eng.1','الدوري الإنجليزي'],['esp.1','الدوري الإسباني'],['ita.1','الدوري الإيطالي'],['ger.1','الدوري الألماني'],['fra.1','الدوري الفرنسي'],['ksa.1','الدوري السعودي']];
 var newsFilter='الرئيسية', _newsTimer=null, _newsLoaded=false, _newsCache={};
+var newsClub='', newsClubSearch='', _newsClubFetching={}, _newsFilteredCount=null;
+try{var _nsf=JSON.parse(localStorage.getItem('golara-news-filter')||'null');if(_nsf){if(_nsf.league)newsFilter=_nsf.league;newsClub=_nsf.club||'';newsClubSearch=_nsf.search||'';}}catch(e){}
 var NEWS_KW={
  'الدوري السعودي':['الدوري السعودي','دوري روشن','روشن السعودي','كأس الملك','الهلال','النصر','الاتحاد','الأهلي','الشباب','القادسية','التعاون','الاتفاق','الفتح','ضمك','الخليج','الفيحاء','الأخدود','الخلود','الحزم','النجمة','الدرعية','الفيصلي','أبها','الرائد','العروبة','الوحدة'],
  'الدوري الإنجليزي':['الدوري الإنجليزي','البريميرليغ','بريميرليج','ليفربول','أرسنال','مانشستر سيتي','مانشستر يونايتد','تشيلسي','توتنهام','نيوكاسل','أستون فيلا','برايتون','وست هام','إيفرتون','كريستال بالاس','فولهام','برينتفورد','برنتفورد','نوتنغهام','بورنموث','سندرلاند','ليدز','ولفرهامبتون','بيرنلي','كأس الاتحاد الإنجليزي'],
@@ -1008,7 +1027,128 @@ function renderNewsChips(){
  document.getElementById('newsChips').innerHTML=names.map(function(n){
   return '<button class="'+(n===newsFilter?'on':'')+'" onclick="setNewsFilter(\''+jsq(n)+'\')">'+esc(n)+'</button>';}).join('');
 }
-function setNewsFilter(n){if(n!==newsFilter)playSound('tap');newsFilter=n;renderNewsChips();loadNews(true);}
+function setNewsFilter(n){if(n!==newsFilter)playSound('tap');newsFilter=n;
+ if(newsClub&&n!=='الرئيسية'&&NEWS_CLUB_LEAGUE[newsClub]&&NEWS_CLUB_LEAGUE[newsClub]!==n)newsClub='';
+ saveNewsFilterChoice();renderNewsChips();renderNewsClubChips();loadNews(true);}
+/* NEWS_CLUB_FILTER_START */
+/* فلتر نادٍ: أندية كل دوري بكلمات مفتاحية عربية وإنجليزية، والقائمة الحية من جدول الترتيب بشعاراتها */
+var NEWS_CLUBS_BY_LEAGUE={
+'الدوري السعودي':[['الهلال','Al Hilal','al-hilal','الزعيم'],['النصر','Al Nassr','al-nassr','العالمي'],['الاتحاد','Al Ittihad','al-ittihad','العميد','اتحاد جدة'],['الأهلي','Al Ahli','al-ahli','الراقي','أهلي جدة'],['الشباب','Al Shabab','al-shabab'],['القادسية','Al Qadsiah','al-qadsiah'],['التعاون','Al Taawoun','al-taawoun'],['الاتفاق','Al Ettifaq','al-ettifaq'],['الفتح','Al Fateh','al-fateh'],['ضمك','Damac'],['الخليج','Al Khaleej','al-khaleej'],['الفيحاء','Al Fayha','al-fayha'],['الأخدود','Al Okhdood','al-okhdood'],['الخلود','Al Kholood','al-kholood'],['الحزم','Al Hazem','al-hazem'],['النجمة','Al Najma','al-najma'],['الدرعية','Al Diriyah','al-diriyah'],['الفيصلي','Al Faisaly','al-faisaly'],['أبها','Abha'],['الرياض','Al Riyadh','al-riyadh'],['الرائد','Al Raed','al-raed'],['العروبة','Al Orobah','al-orobah'],['الوحدة','Al Wehda','al-wehda']],
+'الدوري الإنجليزي':[['ليفربول','Liverpool','الريدز'],['أرسنال','Arsenal','الغانرز'],['مانشستر سيتي','Manchester City','man city','السيتي'],['مانشستر يونايتد','Manchester United','man utd','الشياطين الحمر'],['تشيلسي','Chelsea','البلوز'],['توتنهام','Tottenham','spurs','السبيرز'],['نيوكاسل','Newcastle'],['أستون فيلا','Aston Villa'],['برايتون','Brighton'],['وست هام','West Ham'],['إيفرتون','Everton'],['كريستال بالاس','Crystal Palace'],['فولهام','Fulham'],['برينتفورد','Brentford','برنتفورد'],['نوتنغهام فورست','Nottingham Forest','نوتنغهام'],['بورنموث','Bournemouth'],['سندرلاند','Sunderland'],['ليدز يونايتد','Leeds United','ليدز'],['وولفرهامبتون','Wolverhampton','wolves','ولفرهامبتون'],['بيرنلي','Burnley']],
+'الدوري الإسباني':[['ريال مدريد','Real Madrid','الملكي','الميرينغي'],['برشلونة','Barcelona','barca','البارسا','البلوغرانا'],['أتلتيكو مدريد','Atletico Madrid','atlético','الأتلتي'],['إشبيلية','Sevilla'],['فالنسيا','Valencia'],['أتلتيك بيلباو','Athletic Bilbao','بيلباو'],['ريال سوسيداد','Real Sociedad','سوسيداد'],['فياريال','Villarreal'],['جيرونا','Girona'],['ريال بيتيس','Real Betis','بيتيس'],['سيلتا فيغو','Celta Vigo','سيلتا'],['خيتافي','Getafe'],['أوساسونا','Osasuna'],['مايوركا','Mallorca'],['إسبانيول','Espanyol'],['رايو فايكانو','Rayo Vallecano','رايو'],['ألافيس','Alaves','alavés'],['إلتشي','Elche'],['ليفانتي','Levante'],['ريال أوفييدو','Real Oviedo','أوفييدو']],
+'الدوري الإيطالي':[['يوفنتوس','Juventus','اليوفي','السيدة العجوز'],['ميلان','AC Milan','إي سي ميلان','روسونيري'],['إنتر ميلان','Inter Milan','internazionale','النيراتزوري','إنتر'],['نابولي','Napoli'],['روما','Roma','الذئاب'],['لاتسيو','Lazio'],['أتالانتا','Atalanta'],['بولونيا','Bologna'],['فيورنتينا','Fiorentina'],['تورينو','Torino'],['كومو','Como'],['أودينيزي','Udinese'],['جنوى','Genoa'],['كالياري','Cagliari'],['بارما','Parma'],['ليتشي','Lecce'],['ساسولو','Sassuolo'],['هيلاس فيرونا','Hellas Verona','فيرونا'],['بيزا','Pisa'],['كريمونيزي','Cremonese']],
+'الدوري الألماني':[['بايرن ميونخ','Bayern Munich','بايرن','البافاري'],['بوروسيا دورتموند','Borussia Dortmund','دورتموند'],['لايبزيغ','RB Leipzig','لايبزيج','leipzig'],['باير ليفركوزن','Bayer Leverkusen','ليفركوزن'],['شتوتغارت','Stuttgart'],['آينتراخت فرانكفورت','Eintracht Frankfurt','فرانكفورت'],['فولفسبورغ','Wolfsburg'],['بوروسيا مونشنغلادباخ','Borussia Monchengladbach','مونشنغلادباخ','gladbach'],['شالكه','Schalke'],['هامبورغ','Hamburg'],['فرايبورغ','Freiburg'],['ماينز','Mainz'],['هوفنهايم','Hoffenheim'],['فيردر بريمن','Werder Bremen','بريمن'],['كولن','Cologne','köln','koln'],['أوغسبورغ','Augsburg'],['سانت باولي','St Pauli','st. pauli'],['هايدنهايم','Heidenheim'],['يونيون برلين','Union Berlin']],
+'الدوري الفرنسي':[['باريس سان جيرمان','Paris Saint-Germain','psg','سان جيرمان','باريس سان جرمان'],['مارسيليا','Marseille','أولمبيك مارسيليا'],['موناكو','Monaco'],['ليل','Lille','نادي ليل'],['ليون','Lyon','أولمبيك ليون'],['نيس','Nice'],['لانس','Lens'],['رين','Rennes','نادي رين'],['نانت','Nantes'],['لوهافر','Le Havre'],['ستراسبورغ','Strasbourg'],['تولوز','Toulouse'],['بريست','Brest'],['أوكسير','Auxerre'],['أنجيه','Angers'],['لوريان','Lorient'],['ميتز','Metz'],['باريس إف سي','Paris FC']]};
+var NEWS_CLUB_KW={},NEWS_CLUB_LEAGUE={};
+Object.keys(NEWS_CLUBS_BY_LEAGUE).forEach(function(lg){NEWS_CLUBS_BY_LEAGUE[lg].forEach(function(c){NEWS_CLUB_KW[c[0]]=c.slice(1);NEWS_CLUB_LEAGUE[c[0]]=lg;});});
+var NEWS_CLUB_NEG={'الهلال':['الهلال السوداني'],'الأهلي':['الأهلي المصري','اهلي مصر','الأهلي الليبي','أهلي طرابلس'],'الاتحاد':['الاتحاد الليبي'],'النصر':['النصر الإماراتي','النصر الليبي'],'الوحدة':['الوحدة الإماراتي'],'ميلان':['إنتر ميلان','انتر ميلان'],'الرياض':['مدينة الرياض','العاصمة الرياض']};
+var NEWS_TOP_CLUBS=[['الهلال','الدوري السعودي'],['النصر','الدوري السعودي'],['الاتحاد','الدوري السعودي'],['الأهلي','الدوري السعودي'],['ليفربول','الدوري الإنجليزي'],['أرسنال','الدوري الإنجليزي'],['مانشستر سيتي','الدوري الإنجليزي'],['ريال مدريد','الدوري الإسباني'],['برشلونة','الدوري الإسباني'],['يوفنتوس','الدوري الإيطالي'],['بايرن ميونخ','الدوري الألماني'],['باريس سان جيرمان','الدوري الفرنسي']];
+function newsNorm(s){return String(s||'').toLowerCase().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ٰٟـ]/g,'').replace(/[^a-z0-9؀-ۿ]+/g,' ').replace(/\s+/g,' ').trim();}
+function newsClubKeywords(club){return [club].concat(NEWS_CLUB_KW[club]||[]);}
+function newsClubEnName(club){var k=NEWS_CLUB_KW[club];return k&&k[0]?k[0]:club;}
+function newsKwHit(text,kw){var k=newsNorm(kw);if(!k)return false;if(k.length<=4)return (' '+text+' ').indexOf(' '+k+' ')>=0;return text.indexOf(k)>=0;}
+function newsItemMatchesClub(a,club){
+ var text=newsNorm((a.headline||'')+' '+(a.desc||''));
+ var neg=NEWS_CLUB_NEG[club]||[];
+ for(var i=0;i<neg.length;i++){if(text.indexOf(newsNorm(neg[i]))>=0)return false;}
+ return newsClubKeywords(club).some(function(kw){return newsKwHit(text,kw);});
+}
+function findNewsClubInText(text){
+ var t=' '+newsNorm(text)+' ',best=null,bestLen=0;
+ Object.keys(NEWS_CLUB_KW).forEach(function(club){
+  newsClubKeywords(club).forEach(function(kw){
+   var k=newsNorm(kw);if(k.length<3)return;
+   var hit=k.length<=4?t.indexOf(' '+k+' ')>=0:t.indexOf(k)>=0;
+   if(hit&&k.length>bestLen){bestLen=k.length;best={club:club,league:NEWS_CLUB_LEAGUE[club]};}
+  });
+ });
+ return best;
+}
+function newsApplyClubFilter(items,club,search){
+ items=items||[];
+ if(club)return items.filter(function(a){return newsItemMatchesClub(a,club);});
+ var q=newsNorm(search||'');if(!q)return items;
+ var detected=findNewsClubInText(search);
+ if(detected)return items.filter(function(a){return newsItemMatchesClub(a,detected.club);});
+ var toks=q.split(' ').filter(function(w){return w.length>1;});
+ return items.filter(function(a){var text=newsNorm((a.headline||'')+' '+(a.desc||'')+' '+(a.source||''));return toks.every(function(w){return text.indexOf(w)>=0;});});
+}
+function saveNewsFilterChoice(){try{localStorage.setItem('golara-news-filter',JSON.stringify({league:newsFilter,club:newsClub,search:newsClubSearch}));}catch(e){}}
+function newsClubDisplayName(c){var L=window.currentLang||'ar';return (L==='ar'||L==='ur')?c.ar:(c.en||c.ar);}
+function renderNewsClubChips(){
+ var box=document.getElementById('newsClubChips');if(!box)return;
+ var inp=document.getElementById('newsClubSearch');
+ if(inp&&document.activeElement!==inp&&inp.value!==newsClubSearch)inp.value=newsClubSearch;
+ var clr=document.getElementById('newsClubClear');if(clr)clr.style.display=(newsClub||newsClubSearch)?'':'none';
+ var clubs=[];
+ if(newsFilter==='الرئيسية'){
+  clubs=NEWS_TOP_CLUBS.map(function(c){return {ar:c[0],en:newsClubEnName(c[0]),logo:'',league:c[1]};});
+ }else{
+  var lg=NEWS_LEAGUES.filter(function(l){return l[1]===newsFilter;})[0];
+  var d=lg&&typeof STANDINGS_CACHE!=='undefined'?STANDINGS_CACHE[lg[0]]:null;
+  var entries=[];
+  if(d&&d.children)d.children.forEach(function(ch){entries=entries.concat((ch.standings&&ch.standings.entries)||[]);});
+  if(entries.length){
+   clubs=entries.map(function(e){return {ar:arTeam(e.team.shortDisplayName||e.team.displayName),en:e.team.displayName||e.team.shortDisplayName,logo:(e.team.logos&&e.team.logos[0])?e.team.logos[0].href:'',league:newsFilter};});
+  }else{
+   clubs=(NEWS_CLUBS_BY_LEAGUE[newsFilter]||[]).map(function(c){return {ar:c[0],en:c[1],logo:'',league:newsFilter};});
+   if(lg&&typeof fetchStandings==='function'&&typeof STANDINGS_CACHE!=='undefined'&&!_newsClubFetching[lg[0]]){
+    _newsClubFetching[lg[0]]=true;
+    fetchStandings(lg[0]).then(function(){_newsClubFetching[lg[0]]=false;if(newsFilter===lg[1])renderNewsClubChips();});
+   }
+  }
+ }
+ var q=newsNorm(newsClubSearch);
+ if(q)clubs=clubs.filter(function(c){return newsClubKeywords(c.ar).concat([c.en]).some(function(kw){return newsNorm(kw).indexOf(q)>=0;});});
+ box.innerHTML='<button class="'+(!newsClub?'on':'')+'" onclick="setNewsClub(\'\',\'\')">كل الأندية</button>'
+  +clubs.map(function(c){
+   return '<button class="'+(c.ar===newsClub?'on':'')+'" onclick="setNewsClub(\''+jsq(c.ar)+'\',\''+jsq(c.league)+'\')">'
+    +(c.logo?'<img src="'+esc(c.logo)+'" alt="" loading="lazy" onerror="this.remove()">':'')
+    +esc(newsClubDisplayName(c))+'</button>';
+  }).join('');
+ var info=document.getElementById('newsFilterInfo');
+ if(info){
+  if(newsClub||newsClubSearch){
+   var L=window.currentLang||'ar';
+   var label=newsClub?(L==='ar'||L==='ur'?newsClub:newsClubEnName(newsClub)):newsClubSearch;
+   info.textContent='🔎 '+label+(_newsFilteredCount!=null?' · '+_newsFilteredCount:'');
+  }else info.textContent='اختر نادياً أو ابحث باسمه';
+ }
+}
+var _newsRerenderTimer=null;
+function rerenderNewsCached(){
+ var v=_newsLatest[newsKey(window.currentLang||'ar',newsFilter)];
+ if(v&&v.items&&v.items.length)renderNewsItems(v,window.currentLang||'ar',false);
+ else if(newsIsOpen()){clearTimeout(_newsRerenderTimer);_newsRerenderTimer=setTimeout(function(){loadNews(true);},600);}
+}
+function setNewsClub(club,league){
+ playSound('tap');
+ if(club&&club===newsClub){newsClub='';saveNewsFilterChoice();renderNewsClubChips();rerenderNewsCached();return;}
+ newsClub=club||'';if(club)newsClubSearch='';
+ var leagueChanged=false;
+ if(league&&league!==newsFilter){newsFilter=league;leagueChanged=true;}
+ saveNewsFilterChoice();renderNewsChips();renderNewsClubChips();
+ if(leagueChanged)loadNews(true);else rerenderNewsCached();
+}
+function setNewsClubSearch(v){
+ newsClubSearch=String(v||'');if(newsClubSearch.trim())newsClub='';
+ saveNewsFilterChoice();renderNewsClubChips();rerenderNewsCached();
+}
+function clearNewsClubFilter(){
+ playSound('tap');newsClub='';newsClubSearch='';
+ var inp=document.getElementById('newsClubSearch');if(inp)inp.value='';
+ saveNewsFilterChoice();renderNewsClubChips();rerenderNewsCached();
+}
+function setNewsClubFilter(league,club){
+ newsFilter=league||'الرئيسية';newsClub=club||'';newsClubSearch='';
+ saveNewsFilterChoice();renderNewsChips();renderNewsClubChips();
+ if(newsIsOpen())loadNews(true);
+}
+window.setNewsClub=setNewsClub;window.setNewsClubSearch=setNewsClubSearch;window.clearNewsClubFilter=clearNewsClubFilter;
+window.setNewsClubFilter=setNewsClubFilter;window.newsApplyClubFilter=newsApplyClubFilter;
+window.findNewsClubInText=findNewsClubInText;window.newsClubEnName=newsClubEnName;window.renderNewsClubChips=renderNewsClubChips;
+/* NEWS_CLUB_FILTER_END */
+
 function newsTimeout(promise,ms,label){
  return Promise.race([promise,new Promise(function(_,reject){
   setTimeout(function(){reject(new Error((label||'news')+' timeout'));},ms);})]);
@@ -1311,8 +1451,16 @@ function setNewsUpdated(lang){
 }
 function renderNewsItems(v,lang,preserveScroll){
  var list=document.getElementById('newsList');if(!list)return;
- var items=v.items||[],y=window.scrollY||0,oldH=list.offsetHeight||0,open=newsIsOpen();
+ var allItems=v.items||[],y=window.scrollY||0,oldH=list.offsetHeight||0,open=newsIsOpen();
+ var items=newsApplyClubFilter(allItems,newsClub,newsClubSearch);
+ _newsFilteredCount=items.length;renderNewsClubChips();
  setNewsUpdated(lang);
+ if(!items.length&&(newsClub||newsClubSearch)){
+  var who=newsClub?((lang==='ar'||lang==='ur')?newsClub:newsClubEnName(newsClub)):newsClubSearch;
+  var clubEmpty={ar:'لا أخبار عن «'+who+'» الآن في الأخبار المحملة — جرّب مسح الفلتر أو حدّث بعد قليل',en:'No news about "'+who+'" in the loaded headlines — clear the filter or refresh shortly',ur:'«'+who+'» کی خبریں ابھی نہیں — فلٹر صاف کریں یا بعد میں تازہ کریں',es:'Sin noticias de "'+who+'" ahora — borra el filtro o actualiza luego',fr:'Aucune actualité sur « '+who+' » — efface le filtre ou actualise plus tard',pt:'Sem notícias de "'+who+'" agora — limpe o filtro ou atualize depois'}[lang];
+  list.innerHTML='<div class="card" style="text-align:center"><p class="note">'+esc(clubEmpty)+'</p><button class="big-btn" onclick="clearNewsClubFilter()">✖ مسح الفلتر</button><button class="big-btn" onclick="loadNews(true)">🔁 إعادة المحاولة</button></div>';
+  return;
+ }
  if(!items.length){
   var emptyMsg={ar:'لا أخبار عن هذا الدوري الآن — جرّب «الرئيسية» أو حدّث بعد قليل',en:'No news for this league right now — try Home or refresh shortly',ur:'اس لیگ کی خبریں ابھی نہیں — مرکزی صفحہ دیکھیں',es:'Sin noticias de esta liga ahora — prueba Inicio',fr:'Aucune actualité pour ce championnat — essaie Accueil',pt:'Sem notícias desta liga agora — tente Início'}[lang];
   list.innerHTML='<div class="card" style="text-align:center"><p class="note">'+esc(emptyMsg)+'</p><button class="big-btn" onclick="loadNews(true)">🔁 إعادة المحاولة</button></div>';
@@ -1336,11 +1484,11 @@ function renderNewsItems(v,lang,preserveScroll){
 function processNewsResult(v,lang,filter,allowAlert){
  var key=newsKey(lang,filter),items=(v&&v.items)||[],seen=_newsSeen[key],baseline=!seen;
  if(baseline){seen={};_newsSeen[key]=seen;}
- var fresh=baseline?[]:newsDetectNew(seen,items);
+ var fresh=baseline?[]:newsApplyClubFilter(newsDetectNew(seen,items),newsClub,newsClubSearch);
  items.forEach(function(a){seen[newsItemId(a)]=1;});
  if(Object.keys(seen).length>600){var keep={};items.forEach(function(a){keep[newsItemId(a)]=1;});_newsSeen[key]=keep;}
  _newsLatest[key]=v;window._newsLatest=_newsLatest;
- var sig=items.map(newsItemId).join('|')+'|'+(v.note||'');
+ var sig=items.map(newsItemId).join('|')+'|'+(v.note||'')+'|'+newsClub+'|'+newsClubSearch;
  if(fresh.length){
   var now=Date.now();fresh.forEach(function(a){_newsNewIds[newsItemId(a)]=now;});
   renderNewsItems(v,lang,true);
@@ -1361,7 +1509,7 @@ function setNewsRefreshBusy(busy){
 }
 function loadNews(manual){
  var seq=++_newsSeq,reqFilter=newsFilter,reqLang=window.currentLang||'ar';
- renderNewsChips();
+ renderNewsChips();renderNewsClubChips();
  var list=document.getElementById('newsList');
  var haveItems=!!(_newsLatest[newsKey(reqLang,reqFilter)]&&
   _newsLatest[newsKey(reqLang,reqFilter)].items&&_newsLatest[newsKey(reqLang,reqFilter)].items.length);
@@ -1408,7 +1556,7 @@ function checkNewsAuto(reason,allowAlert){
  },function(){_newsPolling=false;return null;});
 }
 function newsLanguageChanged(){
- clearNewsUnread();_newsNewIds={};renderNewsChips();
+ clearNewsUnread();_newsNewIds={};renderNewsChips();renderNewsClubChips();
  if(newsIsOpen())loadNews(true);else checkNewsAuto('language',false);
 }
 window.newsLanguageChanged=newsLanguageChanged;window.checkNewsAuto=checkNewsAuto;
@@ -1828,6 +1976,7 @@ function aiMatchLine(m){var st=m.live?('🔴 مباشر '+(m.min||'')+' · '+m.h
 function aiGo(id,label){return {label:label,fn:"aiGoTab('"+id+"')"};}
 function aiGoTab(id){aiToggle(true);var btns=document.querySelectorAll('nav button');for(var i=0;i<btns.length;i++){if((btns[i].getAttribute('onclick')||'').indexOf("'"+id+"'")>=0){tab(btns[i],id);return;}}tab(document.createElement('button'),id);}
 function aiPickLeague(name){aiToggle(true);aiGoTab('matches');if(window.setLeague)setLeague(name);}
+function aiOpenNews(league,club){aiToggle(true);if(window.setNewsClubFilter)setNewsClubFilter(league,club);aiGoTab('news');}
 function aiAnswerOne(raw){
  var q=aiNorm(raw), en=/[a-z]/.test(q)&&!/[؀-ۿ]/.test(raw);
  var T=function(ar,enT){return en?enT:ar;};
@@ -1853,7 +2002,14 @@ function aiAnswerOne(raw){
   return {text:_done[_tm],actions:_tacts};
  }
  // أخبار
- if(aiHas(q,['اخبار','أخبار','خبر','جديد','اخر الاخبار','شنو الجديد','ايه الجديد','وش الجديد','news','headline','latest']))return {news:true,newsLeague:lg,text:T('📰 آخر العناوين من الدوريات الكبرى والسعودي:','📰 Latest headlines:'),actions:[aiGo('news',T('افتح قسم الأخبار','Open News'))]};
+ if(aiHas(q,['اخبار','أخبار','خبر','جديد','اخر الاخبار','شنو الجديد','ايه الجديد','وش الجديد','news','headline','latest','noticias','actualites','notícias','noticias','خبریں'])){
+  var _club=window.findNewsClubInText?findNewsClubInText(q):null;
+  var _lg=_club?(AI_LEAGUES.filter(function(l){return l[1]===_club.league;})[0]||lg):lg;
+  var _leagueName=_lg?_lg[1]:'الرئيسية';
+  return {news:true,newsLeague:_lg,newsClub:_club?_club.club:'',
+   text:_club?T('📰 آخر أخبار '+_club.club+':','📰 Latest '+(window.newsClubEnName?newsClubEnName(_club.club):_club.club)+' news:'):T('📰 آخر العناوين من الدوريات الكبرى والسعودي:','📰 Latest headlines:'),
+   actions:[{label:_club?T('افتح أخبار '+_club.club,'Open '+(window.newsClubEnName?newsClubEnName(_club.club):_club.club)+' news'):T('افتح قسم الأخبار','Open News'),fn:"aiOpenNews('"+_leagueName+"','"+(_club?_club.club:'')+"')"}]};
+ }
  // ترتيب دوري
  if(aiHas(q,['ترتيب','جدول','متصدر','صدارة','الاول','من المتصدر','standings','table','leader','top of'])){
   var L=lg||AI_LEAGUES[5];
@@ -1939,7 +2095,7 @@ function aiAnswer(raw){
    var acts=[];rs.forEach(function(r){(r.actions||[]).forEach(function(a){if(!acts.some(function(x){return x.label===a.label;}))acts.push(a);});});
    var out={text:rs.map(function(r){return r.text;}).join('\n\n'),actions:acts};
    var st=rs.filter(function(r){return r.standings;})[0];if(st)out.standings=st.standings;
-   var nw=rs.filter(function(r){return r.news;})[0];if(nw){out.news=true;out.newsLeague=nw.newsLeague;}
+    var nw=rs.filter(function(r){return r.news;})[0];if(nw){out.news=true;out.newsLeague=nw.newsLeague;out.newsClub=nw.newsClub;}
    return out;
   }
  }
@@ -1961,11 +2117,12 @@ function aiAsk(q){
   var show=function(){try{var d=STANDINGS_CACHE[code];var entries=d&&d.children&&d.children[0]&&d.children[0].standings?d.children[0].standings.entries:[];if(entries.length){bubble.textContent=r.text+'\n'+entries.slice(0,6).map(function(e,i){var st={};e.stats.forEach(function(x){st[x.name]=x.displayValue;});return (i+1)+'. '+arTeam(e.team.shortDisplayName||e.team.displayName)+' — '+(st.points||0)+' نقطة';}).join('\n');}else bubble.textContent=r.text+'\nتعذر جلب الترتيب الآن، افتح الجدول من الملعب.';}catch(e){}};
   if(window.fetchStandings)fetchStandings(code).then(show);else show();
  }
- if(r.news){
-  var _nl=window.currentLang||'ar',_nf=r.newsLeague?r.newsLeague[1]:'الرئيسية';
+  if(r.news){
+   var _nl=window.currentLang||'ar',_nf=r.newsLeague?r.newsLeague[1]:'الرئيسية';
+   if(window.setNewsClubFilter)setNewsClubFilter(_nf,r.newsClub||'');
   var _intro={ar:'📰 آخر العناوين:',en:'📰 Latest headlines:',ur:'📰 تازہ سرخیاں (انگریزی):',es:'📰 Últimos titulares:',fr:'📰 Derniers titres :',pt:'📰 Últimas manchetes:'}[_nl]||r.text;
   fetchNewsItems(_nl,_nf,false).then(function(v){
-   var arts=v.items.slice(0,5);
+   var arts=(window.newsApplyClubFilter?newsApplyClubFilter(v.items,r.newsClub||'',''):v.items).slice(0,5);
    bubble.textContent=_intro+(arts.length?'\n'+arts.map(function(a){return '• '+a.headline;}).join('\n'):'\n—');
   }).catch(function(){bubble.textContent=_intro+'\n'+({ar:'تعذر جلب العناوين الآن، افتح قسم الأخبار.',en:'Could not load headlines now, open the News section.',ur:'سرخیاں لوڈ نہیں ہو سکیں، خبریں کھولیں۔',es:'No se pudieron cargar los titulares, abre Noticias.',fr:'Titres indisponibles, ouvre les Actualités.',pt:'Manchetes indisponíveis, abra Notícias.'}[_nl]||'');});
  }

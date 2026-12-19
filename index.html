@@ -1002,15 +1002,38 @@ var NEWS_AR_SOURCES=[
  {name:'سكاي نيوز عربية',url:'https://www.skynewsarabia.com/web/rss/sport.xml',cap:25},
  {name:'هسبريس رياضة',url:'https://www.hespress.com/sport/feed',cap:12},
  {name:'DW عربية',url:'https://rss.dw.com/rdf/rss-ar-sports',cap:13},
- {name:'النهار',url:'https://www.annahar.com/rss',cap:13,category:'رياضة'}];
+ {name:'النهار',url:'https://www.annahar.com/rss',cap:13,category:'رياضة',
+  jsonUrl:'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.annahar.com%2Frss&count=50'}];
+function newsParseRssJson(d,source,opts){
+ opts=opts||{};
+ return ((d&&d.items)||[]).filter(function(a){
+  return !opts.category||(a.categories||[]).indexOf(opts.category)>=0;
+ }).map(function(a){
+  var headline=newsStripHtml(a.title||''),desc=newsStripHtml(a.description||'');
+  if(desc.length>220)desc=desc.slice(0,220)+'…';
+  var img=a.thumbnail||(a.enclosure&&a.enclosure.link)||'';
+  if(!img){var m=String(a.description||'').match(/<img[^>]+src=["']([^"']+)["']/i);if(m)img=m[1];}
+  return {headline:headline,desc:desc,img:newsHiRes(img),href:a.link||'',
+   published:a.pubDate||'',source:source,league:newsClassify(headline,desc)||'كرة القدم'};
+ }).filter(function(a){return a.headline&&a.href;});
+}
 function fetchArabicNews(filter,onPartial){
  function shape(items){
   return filter==='الرئيسية'?items:items.filter(function(a){return a.league===filter;});
  }
  var jobs=NEWS_AR_SOURCES.map(function(src){
-  return newsFetchText(src.url,8000)
-   .then(function(xml){return newsParseRss(xml,src.name,src).slice(0,src.cap);})
-   .catch(function(){return [];});
+  var direct=function(){return newsFetchText(src.url,8000)
+   .then(function(xml){return newsParseRss(xml,src.name,src).slice(0,src.cap);});};
+  /* النهار يرسل ترويسة CORS مكررة فيحجبها المتصفح رغم أنها *،
+     لذا يُجلب عبر rss2json (count=50 حتى تصل عناصر رياضة كافية) والمباشر بديل */
+  var job=src.jsonUrl?newsFetchJson(src.jsonUrl,8000)
+   .then(function(d){
+    if(!d||d.status!=='ok')throw new Error('rss2json');
+    var items=newsParseRssJson(d,src.name,src).slice(0,src.cap);
+    if(!items.length)throw new Error('rss2json empty');
+    return items;
+   }).catch(direct):direct();
+  return job.catch(function(){return [];});
  });
  return newsCollect(jobs,function(items){if(onPartial)onPartial(shape(items));},
   function(groups){return newsInterleave(groups);})
@@ -1210,11 +1233,20 @@ function loadNews(manual){
   _newsLatest[newsKey(reqLang,reqFilter)].items&&_newsLatest[newsKey(reqLang,reqFilter)].items.length);
  /* لا نمسح أخباراً معروضة عند التحديث أو فشله */
  if(!haveItems&&newsIsOpen())list.innerHTML='<p class="note">جاري جلب آخر الأخبار...</p>';
- if(manual)setNewsRefreshBusy(true);
+ setNewsRefreshBusy(true);
  var restored=false;
- function restore(){if(!restored){restored=true;if(manual)setNewsRefreshBusy(false);}}
- /* صمام أمان: الزر يرجع لحالته بعد 11 ثانية كحد أقصى مهما حدث */
- var safety=setTimeout(restore,11000);
+ function restore(){if(!restored){restored=true;setNewsRefreshBusy(false);}}
+ /* صمام أمان: الزر ونص الجلب يرجعان بعد 11 ثانية كحد أقصى مهما حدث،
+    حتى لو لم يستقر وعد الجلب أو ضاع الرد بين سباقات التحديث */
+ var safety=setTimeout(function(){
+  restore();
+  if(seq!==_newsSeq||!newsIsOpen())return;
+  if(list&&list.textContent.indexOf('جاري جلب آخر الأخبار')>=0){
+   var latest=_newsLatest[newsKey(reqLang,reqFilter)];
+   if(latest&&latest.items&&latest.items.length)renderNewsItems(latest,reqLang,false);
+   else list.innerHTML='<div class="card" style="text-align:center"><p class="note">تعذر جلب الأخبار الآن — تحقق من اتصالك وحاول من جديد</p><button class="big-btn" onclick="loadNews(true)">🔁 إعادة المحاولة</button></div>';
+  }
+ },11000);
  function done(){clearTimeout(safety);restore();}
  return fetchNewsItems(reqLang,reqFilter,!!manual,function(v){
   if(seq!==_newsSeq||reqFilter!==newsFilter||reqLang!==(window.currentLang||'ar'))return;

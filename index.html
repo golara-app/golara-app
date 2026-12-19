@@ -311,12 +311,18 @@ function renderFantasy(){
   var cells='';for(var k=0;k<r[1];k++){var p=byPos[r[0]][k];
    cells+='<div class="fp'+(p?'':' empty')+'"><div class="shirt">'+(p?'👕':'➕')+'</div>'+(p?esc(p.name.split(' ')[0]):r[0])+'</div>';}
   return '<div class="frow">'+cells+'</div>';}).join('');
- var fq=(document.getElementById('fantasySearch')||{}).value||'';document.getElementById('fantasyList').innerHTML=PLAYERS.filter(function(p){return p.team.indexOf(fantasyLeague)>=0&&(!fq||p.name.toLowerCase().indexOf(fq.toLowerCase())>=0||p.team.toLowerCase().indexOf(fq.toLowerCase())>=0);}).map(function(p){
-  var inSquad=squad.indexOf(p.name)>=0;
-  return '<div class="card player"><div><b>'+esc(p.name)+'</b><div class="meta">'+esc(p.team)+' · '+esc(p.pos)+' · '+p.pts+' هدف'+(p.goals!==undefined?' · ⚽ '+p.goals+' · 🎯 '+p.assists:'')+'</div></div>'+
-  '<div style="text-align:center"><div class="price">'+p.price.toFixed(1)+'M</div>'+
-  '<button onclick="togglePlayer(\''+jsq(p.name)+'\')" style="border:none;background:none;color:'+(inSquad?'var(--red)':'var(--grn)')+';font-weight:800;cursor:pointer;font-size:15px">'+(inSquad?'− إزالة':'+ ضمّه')+'</button></div></div>';
- }).join('');
+ var fq=(document.getElementById('fantasySearch')||{}).value||'';
+ var fleagues=['السعودي','الإنجليزي','الإسباني','الإيطالي','الألماني','الفرنسي'];
+ document.getElementById('fantasyList').innerHTML=fleagues.map(function(lg){
+  var ps=PLAYERS.filter(function(p){return p.team.indexOf(lg)>=0&&(!fq||p.name.toLowerCase().indexOf(fq.toLowerCase())>=0||p.team.toLowerCase().indexOf(fq.toLowerCase())>=0);});
+  if(!ps.length)return '';
+  return '<h3 class="sec">🏆 فانتازي الدوري '+lg+' ('+ps.length+' لاعباً)</h3>'+ps.map(function(p){
+   var inSquad=squad.indexOf(p.name)>=0;
+   return '<div class="card player"><div><b>'+esc(p.name)+'</b><div class="meta">'+esc(p.team)+' · '+esc(p.pos)+' · '+p.pts+' هدف'+(p.goals!==undefined?' · ⚽ '+p.goals+' · 🎯 '+p.assists:'')+'</div></div>'+
+   '<div style="text-align:center"><div class="price">'+p.price.toFixed(1)+'M</div>'+
+   '<button onclick="togglePlayer(\''+jsq(p.name)+'\')" style="border:none;background:none;color:'+(inSquad?'var(--red)':'var(--grn)')+';font-weight:800;cursor:pointer;font-size:15px">'+(inSquad?'− إزالة':'+ ضمّه')+'</button></div></div>';
+  }).join('');
+ }).join('')||'<p class="note">جاري تحميل لاعبي الدوريات…</p>';
 }
 function togglePlayer(name){
  var i=squad.indexOf(name);

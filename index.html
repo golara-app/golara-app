@@ -277,7 +277,7 @@ nav button{flex:1 0 62px;min-width:62px}
 <section id="predict"><div class="card points-hero"><div class="meta">أهدافي</div><div class="num" id="pts">0</div>
 <div class="meta">توقّع صح واجمع الأهداف — الأوائل يكسبون Pi أسبوعياً 🏆</div></div>
 <h3 class="sec">🎯 توقّع نتائج الليلة</h3><div id="predList"></div>
-<h3 class="sec">🏅 ترتيب المتوقعين</h3><div class="card" id="predBoard"></div></section>
+<p class="note">🔒 تُقفل التوقعات عند أول صافرة لبداية المباراة: لا تعديل ولا حذف بعدها. التوقع الصحيح يكسب +10 أهداف و+5 KICK بعد نهاية المباراة.</p><h3 class="sec">🏆 سجل الفائزين الموحد</h3><div class="card" id="predWinners"></div><h3 class="sec">🏅 ترتيب المتوقعين</h3><div class="card" id="predBoard"></div></section>
 
 <section id="fantasy"><div class="card points-hero"><div class="meta">أهداف فريقي هذا الأسبوع</div><div class="num" id="fantasyPts">0</div>
 <div class="meta">كأس الأسبوع: الجائزة 50 Pi · رسم الدخول 0.5 Pi</div>
@@ -287,12 +287,12 @@ nav button{flex:1 0 62px;min-width:62px}
 <div class="stat"><div class="v" id="gwPts">0</div><div class="l">نقاط الجولة</div></div>
 <div class="stat"><div class="v" id="seasonPts">0</div><div class="l">نقاط الموسم</div></div>
 <div class="stat"><div class="v" id="captainName">—</div><div class="l">الكابتن ×2</div></div></div></div>
-<div class="chips" id="fantasyChips"></div><div class="card" id="leagueBattle"></div><h3 class="sec">⚽ تشكيلتي</h3>
+<div class="chips" id="fantasyChips"></div><div class="card" id="fantasyLock"></div><div class="card" id="leagueBattle"></div><h3 class="sec">⚽ تشكيلتي</h3>
 <p class="note">اختر 15 لاعباً: حارسان و5 دفاع و5 وسط و3 هجوم، بميزانية 100 وبحد أقصى 3 من نفس النادي. اضغط لاعباً أساسياً ثم بديلاً للتبديل، واختر الكابتن ونائبه من الأساسيين.</p>
 <div class="chips" id="formationChips"></div>
 <div class="pitch" id="pitch"></div>
 <h3 class="sec">🪑 البدلاء بالترتيب</h3><div class="bench" id="bench"></div>
-<div class="fantasy-actions"><button onclick="autoPick()">🤖 تشكيلة تلقائية ذكية</button><button onclick="clearSquad()">🧹 مسح التشكيلة</button></div>
+<div class="fantasy-actions"><button id="autoPickBtn" onclick="autoPick()">🤖 تشكيلة تلقائية ذكية</button><button id="clearSquadBtn" onclick="clearSquad()">🧹 مسح التشكيلة</button></div>
 <h3 class="sec">اختر نجومك (اضغط للإضافة أو الإزالة)</h3><input id="fantasySearch" placeholder="🔎 ابحث باسم اللاعب أو الفريق" oninput="renderFantasy()" style="width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);margin-bottom:10px"><div id="fantasyList"></div>
 <button class="big-btn gold-btn" onclick="joinTournament()">انضم لكأس الأسبوع — 0.5 Pi</button><p class="note" id="fantasyMsg"></p></section>
 
@@ -806,31 +806,51 @@ function openMatch(id){playSound('ballKick',0.4);
  loadCentre(m);
  _centreTimer=setInterval(function(){var mm=MATCHES.filter(function(x){return String(x.id)===_centreId;})[0];if(mm&&document.getElementById('matchPage').className==='on'){var sc=document.getElementById('mpScore');if(sc)sc.textContent=(mm.live||mm.done)?mm.hs+' - '+mm.as:'ضد';var mn=document.getElementById('mpMin');if(mn)mn.textContent=mm.min||'';loadCentre(mm);}},30000);
 }
+function matchStarted(m){return !!(m&&(m.live||m.done||(m.ts&&Number(m.ts)<=Date.now())));}
+function predResult(m){return Number(m.hs)>Number(m.as)?0:(Number(m.hs)==Number(m.as)?1:2);}
+function predPickLabel(m,j){return ['فوز '+m.home,'تعادل','فوز '+m.away][Number(j)]||'';}
+function predWinners(){try{return JSON.parse(localStorage.getItem('golara-pred-winners')||'[]')||[];}catch(e){return [];}}
+function renderPredWinners(){
+ var el=document.getElementById('predWinners');if(!el)return;
+ var w=predWinners().slice().sort(function(a,b){return (b.at||0)-(a.at||0);});
+ el.innerHTML=w.length?w.map(function(x){
+  return '<div class="lb"><span class="rank g1">🏆</span><div style="flex:1"><b>أنت يا تيفو</b><div class="meta">'+esc(x.league||'')+' · '+esc(x.home)+' '+esc(x.hs)+' - '+esc(x.as)+' '+esc(x.away)+'</div><div class="meta">التوقع الفائز: '+esc(x.pick)+'</div></div><span class="earn">+'+x.goals+' هدف · +'+x.kick+' KICK</span></div>';
+ }).join(''):'<p class="note">لا فائزين بعد — بعد نهاية أي مباراة تظهر هنا التوقعات الصحيحة ومكافآتها في سجل موحد.</p>';
+}
 function renderPredict(){
  var _vm=visibleMatches();document.getElementById('predList').innerHTML=_vm.length?_vm.map(function(m,i){
-  var saved=localStorage.getItem('twelve-pred-'+m.id);
+  var saved=localStorage.getItem('twelve-pred-'+m.id),locked=matchStarted(m);
+  var status=m.done?('🏁 انتهت '+m.hs+' - '+m.as+(saved===null?' · لم تتوقعها':(Number(saved)===predResult(m)?' · توقعك صحيح 🏆 +10 أهداف و+5 KICK':' · توقعك: '+predPickLabel(m,saved))))
+    :(locked?'🔒 بدأت المباراة — التوقع مقفل، لا تعديل ولا حذف'+(saved===null?'':' · توقعك: '+predPickLabel(m,saved))
+    :'⏱️ عدّل توقعك بحرية قبل أول صافرة — يُقفل عند بداية المباراة');
   return matchCard(m,false).replace(/<\/div>$/,'')+
   '<div class="row">'+['فوز '+m.home,'تعادل','فوز '+m.away].map(function(t,j){
-   return '<button class="'+(saved==j?'on':'')+'" onclick="predict(this,\''+jsq(m.id)+'\','+j+')">'+esc(t)+'</button>';}).join('')+'</div></div>';
+   return '<button class="'+(saved==j?'on':'')+'" '+(locked?'disabled aria-disabled="true" style="opacity:.55;cursor:not-allowed"':'')+' onclick="predict(this,\''+jsq(m.id)+'\','+j+')">'+esc(t)+'</button>';}).join('')+'</div>'+
+  '<p class="note">'+esc(status)+'</p></div>';
  }).join(''):'<p class="note">لا مباريات متاحة للتوقع في هذا الدوري اليوم — جرّب دورياً آخر أو ارجع غداً.</p>';
+ renderPredWinners();
  var board=BOARD.concat([['أنت',pts]]).sort(function(a,b){return b[1]-a[1];});
  document.getElementById('predBoard').innerHTML=board.map(function(r,i){
   return '<div class="lb"><span class="rank '+(i<3?'g'+(i+1):'')+'">'+(i+1)+'</span><b style="flex:1">'+esc(r[0])+'</b><span class="earn">'+r[1]+' هدف</span></div>';}).join('');
 }
-function predict(btn,i,j){var m=MATCHES.filter(function(x){return String(x.id)===String(i);})[0];if(m&&(m.live||m.done)){playSound('error');toast('التوقع يُقفل عند صافرة البداية ⏱️');return;}
+function predict(btn,i,j){var m=MATCHES.filter(function(x){return String(x.id)===String(i);})[0];if(!m||matchStarted(m)){playSound('error');toast('🔒 بدأت المباراة — التوقع مقفل، لا تعديل ولا حذف بعد أول صافرة');renderPredict();return;}
  Array.prototype.forEach.call(btn.parentNode.children,function(b){b.className='';});btn.className='on';
  var first=localStorage.getItem('twelve-pred-'+i)===null;
  localStorage.setItem('twelve-pred-'+i,j);
- playSound('success');toast(first?'سجّلنا توقعك 🎯 إذا صحّت النتيجة تكسب +10 أهداف و+5 KICK':'عدّلنا توقعك 🎯');
+ playSound('success');toast(first?'سجّلنا توقعك 🎯 إذا صحّت النتيجة تكسب +10 أهداف و+5 KICK':'عدّلنا توقعك 🎯 قبل صافرة البداية');
  syncProfile();renderPredict();
 }
-function awardPredictions(){var gained=0;MATCHES.forEach(function(m){if(!m.done)return;var sv=localStorage.getItem('twelve-pred-'+m.id);if(sv===null||localStorage.getItem('twelve-awarded-'+m.id))return;var r=Number(m.hs)>Number(m.as)?0:(Number(m.hs)==Number(m.as)?1:2);localStorage.setItem('twelve-awarded-'+m.id,'1');if(Number(sv)===r)gained++;});if(gained){pts+=gained*10;goalBal+=gained*5;localStorage.setItem('twelve-pts',pts);localStorage.setItem('twelve-goal',goalBal);syncWallet();syncProfile();playSound('kick');toast('🏆 صحّت '+gained+' من توقعاتك: +'+(gained*10)+' هدفاً و+'+(gained*5)+' KICK');}}
+function awardPredictions(){var gained=0,winners=predWinners();MATCHES.forEach(function(m){if(!m.done)return;var sv=localStorage.getItem('twelve-pred-'+m.id);if(sv===null||localStorage.getItem('twelve-awarded-'+m.id))return;var r=predResult(m);localStorage.setItem('twelve-awarded-'+m.id,'1');if(Number(sv)===r){gained++;if(!winners.some(function(x){return String(x.matchId)===String(m.id);})){winners.push({matchId:String(m.id),league:m.league||'',home:m.home,away:m.away,hs:m.hs,as:m.as,pick:predPickLabel(m,sv),goals:10,kick:5,at:Date.now()});}}});if(gained){localStorage.setItem('golara-pred-winners',JSON.stringify(winners.slice(-200)));pts+=gained*10;goalBal+=gained*5;localStorage.setItem('twelve-pts',pts);localStorage.setItem('twelve-goal',goalBal);syncWallet();syncProfile();playSound('kick');toast('🏆 صحّت '+gained+' من توقعاتك: +'+(gained*10)+' هدفاً و+'+(gained*5)+' KICK — ظهرت في سجل الفائزين الموحد');}renderPredWinners();}
 
 /* ===== فانتازي على فكرة FPL: 15 لاعباً، خطط معروفة، كابتن ونائب، بدلاء ===== */
 var FORMATIONS={'4-4-2':[4,4,2],'4-3-3':[4,3,3],'3-5-2':[3,5,2],'3-4-3':[3,4,3],'5-3-2':[5,3,2],'5-4-1':[5,4,1],'4-5-1':[4,5,1]};
 var SQUAD_CAPS={'حارس':2,'دفاع':5,'وسط':5,'هجوم':3};
 var swapSel=null;
 function emptyFantasy(){return {players:[],starters:[],bench:[],formation:'4-4-2',captain:'',vice:''};}
+var FANTASY_LEAGUE_MATCH={'السعودي':'الدوري السعودي','الإنجليزي':'الدوري الإنجليزي','الإسباني':'الدوري الإسباني','الإيطالي':'الدوري الإيطالي','الألماني':'الدوري الألماني','الفرنسي':'الدوري الفرنسي'};
+function fantasyRoundMatches(lg){var full=FANTASY_LEAGUE_MATCH[lg||fantasyLeague]||(lg||fantasyLeague);return MATCHES.filter(function(m){return m.league===full;}).slice().sort(function(a,b){return (a.ts||0)-(b.ts||0);});}
+function fantasyLocked(lg){var ms=fantasyRoundMatches(lg);if(!ms.length)return false;var started=ms.some(function(m){return matchStarted(m);});var remaining=ms.some(function(m){return !m.done;});return started&&remaining;}
+function fantasyLockGuard(lg){if(!fantasyLocked(lg))return false;playSound('error');toast('🔒 بدأت أول مباراة في الجولة — التشكيلة مقفلة: لا تعديل ولا حذف ولا إلغاء حتى نهاية الجولة');swapSel=null;renderFantasy();return true;}
 function fantasyState(lg){
  lg=lg||fantasyLeague;
  var st=squads[lg];
@@ -854,9 +874,9 @@ function assignStarters(st){
 }
 function saveFantasy(){squads[fantasyLeague]=fantasyState();squad=fantasyState().players;localStorage.setItem('twelve-squads',JSON.stringify(squads));}
 function setFantasyLeague(l){if(l!==fantasyLeague)playSound('tap');fantasyLeague=l;swapSel=null;saveFantasy();renderFantasy();if(typeof loadFantasyLeague==='function')loadFantasyLeague(l,false,true);}
-function setFormation(f){var st=fantasyState();if(!FORMATIONS[f])return;st.formation=f;assignStarters(st);playSound('select');saveFantasy();renderFantasy();toast('الخطة '+f+' ⚽');}
-function setCaptain(name){var st=fantasyState();if(st.starters.indexOf(name)<0){playSound('error');toast('الكابتن من الأساسيين فقط ©️');return;}if(st.vice===name)st.vice=st.captain;st.captain=name;playSound('success',0.6);saveFantasy();renderFantasy();}
-function setVice(name){var st=fantasyState();if(st.starters.indexOf(name)<0){playSound('error');toast('نائب الكابتن من الأساسيين فقط');return;}if(st.captain===name)st.captain=st.vice;st.vice=name;playSound('select');saveFantasy();renderFantasy();}
+function setFormation(f){if(fantasyLockGuard())return;var st=fantasyState();if(!FORMATIONS[f])return;st.formation=f;assignStarters(st);playSound('select');saveFantasy();renderFantasy();toast('الخطة '+f+' ⚽');}
+function setCaptain(name){if(fantasyLockGuard())return;var st=fantasyState();if(st.starters.indexOf(name)<0){playSound('error');toast('الكابتن من الأساسيين فقط ©️');return;}if(st.vice===name)st.vice=st.captain;st.captain=name;playSound('success',0.6);saveFantasy();renderFantasy();}
+function setVice(name){if(fantasyLockGuard())return;var st=fantasyState();if(st.starters.indexOf(name)<0){playSound('error');toast('نائب الكابتن من الأساسيين فقط');return;}if(st.captain===name)st.captain=st.vice;st.vice=name;playSound('select');saveFantasy();renderFantasy();}
 function validFormationCounts(counts){
  if(counts['حارس']!==1)return '';
  var keys=Object.keys(FORMATIONS);
@@ -864,6 +884,7 @@ function validFormationCounts(counts){
  return '';
 }
 function swapPlayer(name){
+ if(fantasyLockGuard())return;
  var st=fantasyState();
  if(!swapSel){swapSel=name;playSound('tap');renderFantasy();toast('اختر اللاعب الثاني للتبديل 🔁');return;}
  if(swapSel===name){swapSel=null;renderFantasy();return;}
@@ -887,8 +908,9 @@ function swapPlayer(name){
  if(st.vice===outName)st.vice=inName;
  saveFantasy();renderFantasy();toast('تم التبديل 🔁 الخطة '+st.formation);
 }
-function clearSquad(){squads[fantasyLeague]=emptyFantasy();swapSel=null;saveFantasy();renderFantasy();playSound('error',0.7);toast('مُسحت التشكيلة 🧹');}
+function clearSquad(){if(fantasyLockGuard())return;squads[fantasyLeague]=emptyFantasy();swapSel=null;saveFantasy();renderFantasy();playSound('error',0.7);toast('مُسحت التشكيلة 🧹');}
 function autoPick(){
+ if(fantasyLockGuard())return;
  var st=fantasyState();
  var pool=PLAYERS.filter(function(p){return p.league===fantasyLeague;}).slice()
    .sort(function(a,b){return (b.pts/Math.max(b.price,1))-(a.pts/Math.max(a.price,1));});
@@ -920,21 +942,24 @@ function fantasyPoints(st){
  if(base===null){if(st.players.length<15)return {season:season,gw:0};localStorage.setItem(key,String(season));base=String(season);}
  return {season:season,gw:Math.max(0,season-Number(base||season))};
 }
-function fpCard(p,st,isStarter){
+function fpCard(p,st,isStarter){var locked=fantasyLocked();var dis=locked?' disabled aria-disabled="true" style="opacity:.55;cursor:not-allowed"':'';
  if(!p)return '<div class="fp empty"><div class="shirt">➕</div>فارغ</div>';
  var badge=st.captain===p.name?' <span class="cap-badge">C</span>':(st.vice===p.name?' <span class="cap-badge">V</span>':'');
  var warn=(p.injured?' 🤕':'')+(p.rc>0?' 🟥':'');
  return '<div class="fp'+(swapSel===p.name?' sel':'')+'"><div class="shirt">'+(p.logo?'<img src="'+esc(p.logo)+'" alt="" loading="lazy" onerror="this.outerHTML=\'👕\'">':'👕')+'</div>'+
   esc(p.name.split(' ').slice(-1)[0])+badge+warn+'<div>'+p.pts+' · '+p.price.toFixed(1)+'M</div>'+
-  '<button onclick="swapPlayer(\''+jsq(p.name)+'\')">🔁 '+(isStarter?'أساسي':'بديل')+'</button>'+
-  (isStarter?'<button onclick="setCaptain(\''+jsq(p.name)+'\')">©️ كابتن</button><button onclick="setVice(\''+jsq(p.name)+'\')">نائب</button>':'')+'</div>';
+   '<button'+dis+' onclick="swapPlayer(\''+jsq(p.name)+'\')">🔁 '+(isStarter?'أساسي':'بديل')+'</button>'+
+  (isStarter?'<button'+dis+' onclick="setCaptain(\''+jsq(p.name)+'\')">©️ كابتن</button><button'+dis+' onclick="setVice(\''+jsq(p.name)+'\')">نائب</button>':'')+'</div>';
 }
 function renderFantasy(){
  var leagues=['السعودي','الإنجليزي','الإسباني','الإيطالي','الألماني','الفرنسي'];
  var st=fantasyState();squad=st.players;
  document.getElementById('fantasyChips').innerHTML=leagues.map(function(l){return '<button class="'+(l===fantasyLeague?'on':'')+'" onclick="setFantasyLeague(\''+jsq(l)+'\')">'+l+'</button>';}).join('');
+ var locked=fantasyLocked();var lockEl=document.getElementById('fantasyLock');
+ if(lockEl){var _rms=fantasyRoundMatches();var _first=_rms[0];lockEl.innerHTML=locked?'<b>🔒 الجولة بدأت — تشكيلتك مقفلة</b><p class="meta" style="white-space:normal">بدأت أول مباراة في جولة الدوري '+fantasyLeague+'، فلا تعديل ولا حذف ولا إلغاء للتشكيلة ولا تغيير خطة أو كابتن أو تبديل حتى نهاية الجولة.</p>':'<b>🔓 الجولة لم تبدأ بعد</b><p class="meta" style="white-space:normal">عدّل تشكيلتك بحرية'+(_first?' — تُقفل عند أول صافرة: '+esc(_first.home)+' × '+esc(_first.away)+' '+esc(_first.time||''):'')+'، وبعدها لا تعديل ولا حذف ولا إلغاء حتى نهاية الجولة.</p>';}
+ ['autoPickBtn','clearSquadBtn'].forEach(function(id){var b=document.getElementById(id);if(b){b.disabled=locked;b.style.opacity=locked?'.55':'';b.style.cursor=locked?'not-allowed':'';}});
  var fc=document.getElementById('formationChips');
- if(fc)fc.innerHTML=Object.keys(FORMATIONS).map(function(f){return '<button class="'+(f===st.formation?'on':'')+'" onclick="setFormation(\''+f+'\')">'+f+'</button>';}).join('');
+ if(fc)fc.innerHTML=Object.keys(FORMATIONS).map(function(f){return '<button class="'+(f===st.formation?'on':'')+'" '+(locked?'disabled style="opacity:.55;cursor:not-allowed"':'')+' onclick="setFormation(\''+f+'\')">'+f+'</button>';}).join('');
  var _battle=BATTLE.filter(function(b){return b.l===fantasyLeague;})[0];document.getElementById('leagueBattle').innerHTML='<b>⚔️ معركة مجتمع الدوري '+fantasyLeague+' — بنتائج حقيقية</b>'+(_battle?'<div class="lb"><b style="flex:1">'+_battle.l+'</b><span class="meta">معدل '+_battle.avg+' هدف/مباراة</span><span class="earn">⚽ '+_battle.goals+' هدف</span></div>':'<p class="note">جاري حساب أهداف الدوري '+fantasyLeague+' من النتائج الحقيقية…</p>');
  var spent=st.players.reduce(function(sum,n){var p=playerByName(n);return sum+(p?p.price:0);},0);
  var fp=fantasyPoints(st);
@@ -968,7 +993,7 @@ function renderFantasy(){
    var inSquad=lst.players.indexOf(p.name)>=0;
    return '<div class="card player"><div><b>'+(p.logo?'<img class="tlogo" src="'+esc(p.logo)+'" alt="" loading="lazy" onerror="this.remove()">':'')+esc(p.name)+'</b><div class="meta">'+esc(p.team)+' · '+esc(p.pos)+' · '+p.pts+' نقطة'+(p.goals!==undefined?' · ⚽ '+p.goals+' · 🎯 '+p.assists:'')+(p.injured?' · 🤕 مصاب':'')+(p.rc>0?' · 🟥 '+p.rc:'')+(p.yc>0?' · 🟨 '+p.yc:'')+'</div></div>'+
    '<div style="text-align:center"><div class="price">'+p.price.toFixed(1)+'M</div>'+
-   '<button onclick="togglePlayer(\''+jsq(p.name)+'\',\''+jsq(lg)+'\')" style="border:none;background:none;color:'+(inSquad?'var(--red)':'var(--grn)')+';font-weight:800;cursor:pointer;font-size:15px">'+(inSquad?'− إزالة':'+ ضمّه')+'</button></div></div>';
+    '<button '+(fantasyLocked(lg)?'disabled ':'')+'onclick="togglePlayer(\''+jsq(p.name)+'\',\''+jsq(lg)+'\')" style="border:none;background:none;color:'+(inSquad?'var(--red)':'var(--grn)')+';font-weight:800;cursor:'+(fantasyLocked(lg)?'not-allowed':'pointer')+';opacity:'+(fantasyLocked(lg)?'.55':'1')+';font-size:15px">'+(fantasyLocked(lg)?'🔒 مقفل':(inSquad?'− إزالة':'+ ضمّه'))+'</button></div></div>';
   }).join('');
  }).join('');
  var _leaguePlayers=PLAYERS.filter(function(p){return p.league===fantasyLeague;});
@@ -983,6 +1008,7 @@ function renderFantasy(){
 }
 function togglePlayer(name,lg){
  lg=lg||fantasyLeague;
+ if(fantasyLockGuard(lg))return;
  if(lg!==fantasyLeague)fantasyLeague=lg;
  var st=fantasyState(lg);
  var i=st.players.indexOf(name);
@@ -1010,6 +1036,7 @@ function togglePlayer(name,lg){
  saveFantasy();renderFantasy();
 }
 function joinTournament(){
+ if(fantasyLockGuard())return;
  var st=fantasyState();
  if(st.players.length<15){playSound('error');toast('أكمل تشكيلتك 15 لاعباً قبل دخول البطولة ⚽ ('+st.players.length+'/15)');return;}
  piPay(0.5,'GOLARA Fantasy Weekly Tournament');
@@ -1100,6 +1127,8 @@ function tab(btn,id){
  Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.className='';});btn.className='on';
  ['matches','news','predict','fantasy','commentators','room','profile','matchPage'].forEach(function(s){var el=document.getElementById(s);if(el)el.className=s===id?'on':'';});clearInterval(_centreTimer);
  if(id==='news'){clearNewsUnread();loadNews();checkNewsAuto('open',false);}
+ if(id==='fantasy'&&typeof renderFantasy==='function')renderFantasy();
+ if(id==='predict'&&typeof renderPredict==='function')renderPredict();
  window.scrollTo(0,0);
 }
 
@@ -1866,7 +1895,7 @@ function loadLiveScores(){
   else if(m.live&&o.live&&/half/i.test(o.detail||'')&&!/half/i.test(m.detail||'')){playSound('whistleStart',0.8);setTimeout(function(){playSound('ballKick',0.7);},1600);}});}catch(e){}})();
    try{if(window.golaraCheckMatchNotifs)golaraCheckMatchNotifs(MATCHES,list);}catch(e){}
    MATCHES=list.slice(0,400);var _oldRooms=ROOMS;ROOMS={};MATCHES.forEach(function(m){var k=m.home+' × '+m.away;ROOMS[k]=_oldRooms[k]||[];});if((!currentRoom||!ROOMS[currentRoom])&&MATCHES.length)currentRoom=MATCHES[0].home+' × '+MATCHES[0].away;
-   awardPredictions();renderMatches();renderPredict();renderRooms();renderCommentators();fillFavTeams();syncProfile();
+   awardPredictions();renderMatches();renderPredict();try{if(document.getElementById('fantasy').className==='on')renderFantasy();}catch(e){}renderRooms();renderCommentators();fillFavTeams();syncProfile();
    if(typeof fetchStandings==='function'){var _codes={};MATCHES.forEach(function(m){_codes[m.leagueCode]=1;});Promise.all(Object.keys(_codes).map(function(c){return fetchStandings(c);})).then(function(){if(leagueFilter===HOME_FILTER)renderMatches();});}
    var live=MATCHES.filter(function(m){return m.live;}).length;
    if(!window._liveToast){window._liveToast=1;toast(live?('🔴 '+live+' مباراة مباشرة الآن — نتائج حقيقية'):'⚽ حدّثنا الملعب بنتائج ومواعيد حقيقية');}
@@ -2345,8 +2374,8 @@ function aiAnswerOne(raw){
   return {text:(lg?('⚽ '+lg[1]+':'):T('⚽ مباريات اليوم مرتبة حسب الأهمية:','⚽ Today\'s matches ranked by importance:'))+'\n'+list.slice(0,6).map(aiMatchLine).join('\n\n'),actions:[aiGo('matches',T('افتح الملعب','Open Matches'))]};
  }
  // شرح الأقسام
- if(aiHas(q,['فانتازي','تشكيلتي','خطه','خطة','خطط','الخطط','كيف العب','ازاي العب','شلون العب','fantasy','formation']))return {text:T('🏆 تشكيلتي: اختر 15 لاعباً (حارسان، 5 دفاع، 5 وسط، 3 هجوم) بميزانية 100 وحد 3 من نفس النادي، لكل دوري تشكيلته. اختر خطتك من 4-4-2 إلى 5-4-1، بدّل الأساسيين بالبدلاء بالضغط، وعيّن كابتناً نقاطه مضاعفة ونائباً له. زر التشكيلة التلقائية يبني لك فريقاً ذكياً فوراً.','🏆 My Squad: pick 15 players (2 GK, 5 DEF, 5 MID, 3 FWD) with a 100 budget and max 3 per club, a separate squad per league. Choose a formation from 4-4-2 to 5-4-1, swap starters with bench by tapping, and set a captain (double points) and vice-captain. Auto-pick builds a smart team instantly.'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
- if(aiHas(q,['توقع','قراءه المباراه','قراءة المباراة','predict']))return {text:T('🎯 قراءة المباراة: توقّع نتيجة كل مباراة قبل بدايتها، وكل توقع صحيح يجمع لك أهدافاً وKICK، والأوائل يكسبون Pi أسبوعياً. اضغط أي مباراة في الملعب لصفحتها الكاملة: أحداث وتشكيلات وإحصائيات ومدرج.','🎯 Predictions: call each result before kick-off; correct calls earn goals and KICK, and weekly leaders win Pi. Tap any match for its full page: events, lineups, stats and the stands.'),actions:[aiGo('predict',T('افتح قراءة المباراة','Open Predictions'))]};
+ if(aiHas(q,['فانتازي','تشكيلتي','خطه','خطة','خطط','الخطط','كيف العب','ازاي العب','شلون العب','fantasy','formation']))return {text:T('🔒 تشكيلتي تُقفل عند بداية أول مباراة في الجولة كلها: بعدها لا تعديل ولا حذف ولا إلغاء حتى نهاية الجولة. 🏆 تشكيلتي: اختر 15 لاعباً (حارسان، 5 دفاع، 5 وسط، 3 هجوم) بميزانية 100 وحد 3 من نفس النادي، لكل دوري تشكيلته. اختر خطتك من 4-4-2 إلى 5-4-1، بدّل الأساسيين بالبدلاء بالضغط، وعيّن كابتناً نقاطه مضاعفة ونائباً له. زر التشكيلة التلقائية يبني لك فريقاً ذكياً فوراً.','🏆 My Squad: pick 15 players (2 GK, 5 DEF, 5 MID, 3 FWD) with a 100 budget and max 3 per club, a separate squad per league. Choose a formation from 4-4-2 to 5-4-1, swap starters with bench by tapping, and set a captain (double points) and vice-captain. Auto-pick builds a smart team instantly.'),actions:[aiGo('fantasy',T('افتح تشكيلتي','Open My Squad'))]};
+ if(aiHas(q,['توقع','قراءه المباراه','قراءة المباراة','predict']))return {text:T('🎯 قراءة المباراة: توقّع قبل أول صافرة، فإذا بدأت المباراة يُقفل توقعك ولا يمكن تعديله أو حذفه. بعد النهاية يظهر الفائزون وتوقعاتهم في سجل موحد وكل توقع صحيح يكسب +10 أهداف و+5 KICK. اضغط أي مباراة في الملعب لصفحتها الكاملة: أحداث وتشكيلات وإحصائيات ومدرج.','🎯 Predictions: call each result before kick-off; correct calls earn goals and KICK, and weekly leaders win Pi. Tap any match for its full page: events, lineups, stats and the stands.'),actions:[aiGo('predict',T('افتح قراءة المباراة','Open Predictions'))]};
  if(aiHas(q,['مدرج','هتاف','معلق','stands','commentat']))return {text:T('💬 المدرج لنقاش كل مباراة والهتاف مع تيفو، و🎙️ أصوات الملعب لاختيار معلقك المفضل وتقييمه ودعمه بـKICK، أو ابدأ هتافك الصوتي واكسب حسب تقييمك.','💬 The Stands are for match discussion and chanting as Tifo; 🎙️ Stadium Voices lets you rate and support commentators with KICK, or start your own voice commentary and earn by your rating.'),actions:[aiGo('room',T('افتح المدرج','Open the Stands')),aiGo('commentators',T('أصوات الملعب','Stadium Voices'))]};
  if(aiHas(q,['kick','كيك','عمله','عملة']))return {text:T('🪙 KICK عملة GOLARA الداخلية: كل 100 KICK = 1 Pi. تكسبها من التوقعات والهتاف والفانتازي، تدعم بها معلقيك وتدخل البطولات، تشتريها بـPi وتحوّل أرباحك إلى Pi من بطاقتك.','🪙 KICK is GOLARA\'s in-app currency: 100 KICK = 1 Pi. Earn it from predictions, commentary and fantasy, support commentators and enter tournaments, buy it with Pi and convert earnings back to Pi from your card.'),actions:[aiGo('profile',T('افتح بطاقتي','Open My Card'))]};
  if(aiHas(q,[' pi ','باي براوزر','دخول pi','ادخل باي','دخول باي','حساب باي','محفظة باي','تسجيل دخول','login','sign in'])||q==='pi'||q.indexOf('pi ')===0)return {text:T('🪙 دخول Pi من الزر أعلى التطبيق داخل Pi Browser، وبه تتصل محفظتك للشراء والدعم والجوائز. التطبيق مسجل على Testnet للتجربة حالياً ونسخة Mainnet الرسمية قادمة.','🪙 Pi login is the button at the top inside Pi Browser; it connects your wallet for purchases, support and prizes. The app is on Testnet for testing now, with the official Mainnet version coming.'),actions:[aiGo('profile',T('افتح بطاقتي','Open My Card'))]};

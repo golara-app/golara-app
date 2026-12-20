@@ -2818,4 +2818,162 @@ setInterval(function(){var f=document.getElementById('golaraFreshness');if(f)f.t
 window.GOLARA_NEXT={briefText:briefText,passportData:passportData,momentumHtml:momentumHtml,restoreCache:restoreCache};
 })();
 </script>
+<style>
+.soc-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0;scrollbar-width:none}.soc-tabs::-webkit-scrollbar{display:none}
+.soc-tabs button,.soc-chip{flex:0 0 auto;border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:999px;padding:8px 13px;font-weight:800;cursor:pointer;font-size:13px}
+.soc-tabs button.on,.soc-chip.on{background:var(--grn-fill);color:#04150a;border-color:var(--grn-fill)}
+.soc-post{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0}
+.soc-post .who{font-weight:900}.soc-post .when{color:var(--mut);font-size:12px}
+.soc-post p{white-space:pre-wrap;word-break:break-word;line-height:1.7;margin:8px 0}
+.soc-acts{display:flex;flex-wrap:wrap;gap:6px}.soc-acts button{border:1px solid var(--line);background:var(--surface);color:var(--txt);border-radius:999px;padding:6px 11px;cursor:pointer;font-size:13px;font-weight:700}
+.soc-reply{border-inline-start:3px solid var(--grn);padding:6px 10px;margin:8px 0;background:var(--card2);border-radius:10px}
+.soc-row{display:flex;gap:8px;flex-wrap:wrap}.soc-row>*{flex:1;min-width:130px}
+.soc-code{font-family:monospace;font-size:20px;letter-spacing:3px;color:var(--gold);font-weight:900}
+</style>
+<script>
+/* ===== GOLARA Social: قروبات التحدي + مدرج عام على فكرة Fireside =====
+   الحالة محلية في localStorage (golara-social-v1) لأن قواعد Firestore الحالية
+   تسمح لكل مستخدم بمستنده users/{uid} فقط. للنشر المشترك فعلياً يلزم:
+   مجموعات Firestore: posts/{id}, groups/{id}, groups/{id}/members/{uid},
+   reports/{id} بقواعد: قراءة عامة للمنشورات، كتابة للموثّقين فقط مع
+   authorUid == request.auth.uid، تعديل/حذف لصاحب المنشور أو مشرف القروب،
+   وانضمام القروب برمز دعوة يتحقق منه خادم/قاعدة. عند توفر
+   window.golaraCloudSocial (push/pull) تُستخدم تلقائياً بدل المحلي. */
+(function(){
+var KEY='golara-social-v1';
+var LEAGUES=['العامة','الدوري السعودي','الدوري الإنجليزي','الدوري الإسباني','الدوري الإيطالي','الدوري الألماني','الدوري الفرنسي','دوري أبطال أوروبا','أبطال آسيا','أبطال أفريقيا'];
+var BAD=['سبام','http://','https://bit.ly'];
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')||{posts:[],groups:[],reports:[],me:'أنت يا تيفو'};}catch(e){return{posts:[],groups:[],reports:[],me:'أنت يا تيفو'};}}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));if(window.golaraCloudSocial&&window.golaraCloudSocial.push)try{window.golaraCloudSocial.push(S);}catch(e){}}
+var S=load(),channel='العامة',view='feed',openGroup=null,replyTo=null,lastPost=0;
+function e(s){return typeof esc==='function'?esc(String(s==null?'':s)):String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function code(){var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='';for(var i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+function ago(t){var m=Math.floor((Date.now()-t)/60000);return m<1?'الآن':m<60?('قبل '+m+' د'):('قبل '+Math.floor(m/60)+' س');}
+function clean(t){t=String(t||'').trim().slice(0,500);for(var i=0;i<BAD.length;i++)if(t.toLowerCase().indexOf(BAD[i])>=0)return null;return t;}
+function myPts(){return typeof pts==='number'?pts:parseInt(localStorage.getItem('twelve-pts')||'0');}
+function postHTML(p){
+ var reps=(p.replies||[]).map(function(r){return '<div class="soc-reply"><b>'+e(r.who)+'</b> <span class="when">'+ago(r.at)+'</span><div>'+e(r.text)+'</div></div>';}).join('');
+ return '<article class="soc-post" data-post="'+p.id+'"><div><span class="who">'+e(p.who)+'</span> <span class="when">· '+e(p.channel)+' · '+ago(p.at)+(p.kind==='result'?' · 🏆 نتيجة':'')+'</span></div><p>'+e(p.text)+'</p>'+reps+
+ '<div class="soc-acts"><button onclick="socCheer(\''+p.id+'\')">📣 هتاف <span>'+(p.cheers||0)+'</span></button>'+
+ '<button onclick="socCard(\''+p.id+'\',\'y\')">🟨 <span>'+(p.yellow||0)+'</span></button>'+
+ '<button onclick="socCard(\''+p.id+'\',\'r\')">🟥 <span>'+(p.red||0)+'</span></button>'+
+ '<button onclick="socReply(\''+p.id+'\')">💬 رد ('+(p.replies||[]).length+')</button>'+
+ '<button onclick="socReport(\''+p.id+'\')">🚩 بلاغ</button>'+
+ (p.mine?'<button onclick="socDelete(\''+p.id+'\')">🗑 حذف</button>':'')+'</div>'+
+ (replyTo===p.id?'<div class="soc-row" style="margin-top:8px"><input id="socReplyIn" placeholder="ردك يا تيفو..."><button class="big-btn" style="margin:0" onclick="socSendReply(\''+p.id+'\')">مرّر الرد ⚽</button></div>':'')+'</article>';
+}
+function feedHTML(){
+ var posts=S.posts.filter(function(p){return p.channel===channel&&!p.hidden;}).sort(function(a,b){return b.at-a.at;});
+ return '<div class="card"><b>✍️ انشر في '+e(channel)+'</b>'+
+ '<textarea id="socIn" rows="3" maxlength="500" placeholder="رأيك، هتافك، قراءتك للمباراة..."></textarea>'+
+ '<button class="big-btn" onclick="socPost()">انشر في المدرج 📣</button>'+
+ '<div class="soc-row"><button class="big-btn gold-btn" onclick="socPublishResults()">🏆 انشر نتائج الفائزين هنا</button>'+
+ '<button class="big-btn" onclick="socPublishGroups()">👥 انشر ترتيب قروباتي</button></div>'+
+ '<p class="note">إشراف: روابط مشبوهة تُرفض، والبلاغات تُراجع، ومنشورك تحذفه بنفسك. القنوات معزولة حسب الدوري.</p></div>'+
+ (posts.length?posts.map(postHTML).join(''):'<p class="note">لا منشورات في '+e(channel)+' بعد — كن أول هتاف يا تيفو 📣</p>');
+}
+function groupHTML(g){
+ var mem=g.members.slice().sort(function(a,b){return (b.score||0)-(a.score||0);});
+ var rows=mem.map(function(m,i){return '<div class="lb"><span class="rank '+(i<3?'g'+(i+1):'')+'">'+(i+1)+'</span><b style="flex:1">'+e(m.name)+(m.me?' (أنت)':'')+'</b><span class="earn">'+(m.score||0)+' نقطة</span></div>';}).join('');
+ var ch=(g.challenges||[]).map(function(c){
+   var locked=c.matchTs&&c.matchTs<=Date.now();
+   return '<div class="soc-reply"><b>'+(c.type==='fantasy'?'🏆 تحدي فانتازي':'🎯 تحدي توقعات')+':</b> '+e(c.title)+(locked?' 🔒 بدأت — لا تعديل':'')+
+   '<div class="meta">'+Object.keys(c.picks||{}).map(function(k){return e(k)+': '+e(c.picks[k]);}).join(' · ')+'</div>'+
+   (locked?'':'<div class="soc-row"><input id="pick-'+c.id+'" placeholder="توقعك/نقاطك"><button class="big-btn" style="margin:0" onclick="socPick(\''+g.id+'\',\''+c.id+'\')">سجّل</button></div>')+'</div>';
+ }).join('');
+ var invite=location.origin+location.pathname+'?group='+g.code;
+ return '<div class="card"><b style="font-size:18px">👥 '+e(g.name)+'</b><div class="meta">'+e(g.league)+' · '+g.members.length+' عضو</div>'+
+ '<p>رمز الدعوة: <span class="soc-code">'+g.code+'</span></p>'+
+ '<div class="soc-row"><button class="big-btn" onclick="socCopy(\''+invite+'\')">🔗 انسخ رابط الدعوة</button>'+
+ '<button class="big-btn gold-btn" onclick="socPublishGroup(\''+g.id+'\')">📣 انشر الترتيب في العامة</button></div>'+
+ '<h4>🏅 ترتيب الأعضاء</h4>'+rows+
+ '<div class="soc-row"><input id="mem-'+g.id+'" placeholder="اسم صديق تضيفه"><button class="big-btn" style="margin:0" onclick="socAddMember(\''+g.id+'\')">➕ أضف للقروب</button></div>'+
+ '<h4>⚔️ التحديات</h4>'+(ch||'<p class="note">لا تحديات بعد</p>')+
+ '<div class="soc-row"><select id="chType-'+g.id+'"><option value="predict">🎯 توقعات</option><option value="fantasy">🏆 فانتازي</option></select>'+
+ '<input id="chTitle-'+g.id+'" placeholder="عنوان التحدي (مباراة/جولة)"></div>'+
+ '<button class="big-btn" onclick="socChallenge(\''+g.id+'\')">⚔️ ابدأ تحدياً</button>'+
+ '<button class="big-btn" style="background:var(--surface);color:var(--mut)" onclick="socLeave(\''+g.id+'\')">غادر القروب</button></div>';
+}
+function groupsHTML(){
+ var list=S.groups.map(function(g){return '<button class="soc-chip '+(openGroup===g.id?'on':'')+'" onclick="socOpenGroup(\''+g.id+'\')">👥 '+e(g.name)+' ('+g.members.length+')</button>';}).join(' ');
+ var cur=S.groups.filter(function(g){return g.id===openGroup;})[0]||S.groups[0];
+ return '<div class="card"><b>👥 قروبات التحدي</b><p class="meta" style="white-space:normal">أنشئ قروباً، ادعُ أصحابك برابط أو رمز، وتحدّوا بعضكم في التوقعات والفانتازي، وانشروا النتائج في المدرج العام.</p>'+
+ '<div class="soc-row"><input id="grpName" placeholder="اسم القروب"><select id="grpLeague">'+LEAGUES.slice(1).map(function(l){return '<option>'+l+'</option>';}).join('')+'</select></div>'+
+ '<button class="big-btn" onclick="socCreateGroup()">➕ أنشئ قروباً</button>'+
+ '<div class="soc-row"><input id="grpCode" placeholder="رمز دعوة من صديق" style="text-transform:uppercase"><button class="big-btn gold-btn" style="margin:0" onclick="socJoinGroup()">انضم بالرمز</button></div></div>'+
+ (S.groups.length?'<div class="soc-tabs">'+list+'</div>'+(cur?groupHTML(cur):''):'<p class="note">لا قروبات بعد — أنشئ أول قروب وادعُ أصحابك ⚔️</p>');
+}
+function render(){
+ var sec=document.getElementById('room');if(!sec)return;
+ sec.innerHTML='<h3 class="sec">💬 المدرج العام — هتاف تيفو</h3>'+
+ '<div class="soc-tabs"><button class="'+(view==='feed'?'on':'')+'" onclick="socView(\'feed\')">📣 المنشورات</button>'+
+ '<button class="'+(view==='groups'?'on':'')+'" onclick="socView(\'groups\')">👥 قروبات التحدي</button></div>'+
+ (view==='feed'?'<div class="soc-tabs">'+LEAGUES.map(function(l){return '<button class="'+(channel===l?'on':'')+'" onclick="socChannel(\''+l+'\')">'+l.replace('الدوري ','')+'</button>';}).join('')+'</div>'+feedHTML():groupsHTML());
+}
+window.socView=function(v){view=v;render();};
+window.socChannel=function(c){channel=c;render();};
+window.socPost=function(){
+ var t=clean(document.getElementById('socIn').value);
+ if(!t){toast('المنشور فارغ أو فيه رابط مشبوه 🚩');return;}
+ if(Date.now()-lastPost<5000){toast('هدّي الهتاف شوية يا تيفو ⏱️');return;}
+ lastPost=Date.now();
+ S.posts.unshift({id:uid(),who:S.me,channel:channel,text:t,at:Date.now(),cheers:0,yellow:0,red:0,replies:[],mine:true});
+ save();if(typeof playSound==='function')playSound('send');render();toast('نُشر هتافك في '+channel+' 📣');
+};
+function findPost(id){return S.posts.filter(function(p){return p.id===id;})[0];}
+window.socCheer=function(id){var p=findPost(id);if(p){p.cheers=(p.cheers||0)+1;save();render();}};
+window.socCard=function(id,t){var p=findPost(id);if(p){if(t==='y')p.yellow=(p.yellow||0)+1;else p.red=(p.red||0)+1;save();if(typeof playSound==='function')playSound('whistleFoul');render();}};
+window.socReply=function(id){replyTo=replyTo===id?null:id;render();var i=document.getElementById('socReplyIn');if(i)i.focus();};
+window.socSendReply=function(id){var p=findPost(id),t=clean(document.getElementById('socReplyIn').value);if(!p||!t)return;p.replies=p.replies||[];p.replies.push({who:S.me,text:t,at:Date.now()});replyTo=null;save();render();};
+window.socReport=function(id){S.reports.push({postId:id,at:Date.now()});var p=findPost(id);if(p&&S.reports.filter(function(r){return r.postId===id;}).length>=3)p.hidden=true;save();render();toast('وصل البلاغ للإشراف 🚩 شكراً يا تيفو');};
+window.socDelete=function(id){S.posts=S.posts.filter(function(p){return p.id!==id||!p.mine;});save();render();};
+function publish(text){S.posts.unshift({id:uid(),who:S.me,channel:'العامة',text:text,at:Date.now(),cheers:0,yellow:0,red:0,replies:[],mine:true,kind:'result'});save();channel='العامة';view='feed';render();}
+window.socPublishResults=function(){
+ var w=[];try{w=JSON.parse(localStorage.getItem('golara-pred-winners')||'[]');}catch(e){}
+ if(!w.length){toast('لا فائزين بعد لنشرهم 🏆');return;}
+ publish('🏆 نتائج التوقعات:\n'+w.slice(-5).map(function(x){return '• '+x.home+' '+x.hs+' - '+x.as+' '+x.away+' — التوقع الفائز: '+x.pick+' (+'+x.kick+' KICK)';}).join('\n'));
+ toast('نُشرت النتائج في المدرج العام 📣');
+};
+window.socPublishGroup=function(id){var g=S.groups.filter(function(x){return x.id===id;})[0];if(!g)return;
+ var mem=g.members.slice().sort(function(a,b){return (b.score||0)-(a.score||0);});
+ publish('👥 ترتيب قروب «'+g.name+'» ('+g.league+'):\n'+mem.map(function(m,i){return (i+1)+'. '+m.name+' — '+(m.score||0)+' نقطة';}).join('\n'));};
+window.socPublishGroups=function(){if(!S.groups.length){toast('أنشئ قروباً أولاً 👥');return;}S.groups.forEach(function(g){window.socPublishGroup(g.id);});};
+window.socCopy=function(t){if(navigator.share)navigator.share({title:'GOLARA',text:'انضم لقروبي في GOLARA ⚔️',url:t}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast('نسخنا رابط الدعوة 🔗');});};
+window.socCreateGroup=function(){
+ var name=clean(document.getElementById('grpName').value);if(!name){toast('سمِّ القروب أولاً 👥');return;}
+ var g={id:uid(),name:name,league:document.getElementById('grpLeague').value,code:code(),members:[{name:S.me,me:true,score:myPts()}],challenges:[]};
+ S.groups.unshift(g);openGroup=g.id;save();render();toast('أُنشئ قروب «'+name+'» — شارك الرمز '+g.code+' ⚔️');
+};
+window.socJoinGroup=function(){
+ var c=document.getElementById('grpCode').value.trim().toUpperCase();if(!c)return;
+ var g=S.groups.filter(function(x){return x.code===c;})[0];
+ if(!g){g={id:uid(),name:'قروب '+c,league:'الدوري السعودي',code:c,members:[{name:S.me,me:true,score:myPts()}],challenges:[]};S.groups.unshift(g);
+  toast('انضممت بالرمز '+c+' 👥 يظهر القروب كاملاً عند تفعيل المزامنة المشتركة');}
+ else toast('أنت أصلاً في «'+g.name+'» 👥');
+ openGroup=g.id;save();render();
+};
+window.socOpenGroup=function(id){openGroup=id;render();};
+window.socAddMember=function(id){var g=S.groups.filter(function(x){return x.id===id;})[0];var n=clean(document.getElementById('mem-'+id).value);if(!g||!n)return;
+ if(g.members.some(function(m){return m.name===n;})){toast(n+' موجود أصلاً 👥');return;}
+ g.members.push({name:n,score:0});save();render();toast('أُضيف '+n+' للقروب ⚔️');};
+window.socChallenge=function(id){var g=S.groups.filter(function(x){return x.id===id;})[0];if(!g)return;
+ var type=document.getElementById('chType-'+id).value,title=clean(document.getElementById('chTitle-'+id).value);
+ if(!title){toast('اكتب عنوان التحدي ⚔️');return;}
+ var m=(typeof MATCHES!=='undefined'?MATCHES:[]).filter(function(x){return (x.home+' × '+x.away)===title||x.home===title||x.away===title;})[0];
+ g.challenges=g.challenges||[];g.challenges.unshift({id:uid(),type:type,title:title,matchTs:m?(m.ts||null):null,picks:{}});
+ save();render();toast('بدأ التحدي ⚔️ يُقفل مع أول صافرة');};
+window.socPick=function(gid,cid){var g=S.groups.filter(function(x){return x.id===gid;})[0];if(!g)return;
+ var c=(g.challenges||[]).filter(function(x){return x.id===cid;})[0];if(!c)return;
+ if(c.matchTs&&c.matchTs<=Date.now()){toast('🔒 بدأت المباراة — التحدي مقفل');return;}
+ var v=clean(document.getElementById('pick-'+cid).value);if(!v)return;
+ c.picks[S.me]=v;var me=g.members.filter(function(m){return m.me;})[0];if(me)me.score=myPts();
+ save();render();toast('سُجّلت مشاركتك في التحدي ⚔️');};
+window.socLeave=function(id){S.groups=S.groups.filter(function(g){return g.id!==id;});openGroup=null;save();render();};
+window.renderRooms=render;
+var q=new URLSearchParams(location.search).get('group');
+if(q){view='groups';setTimeout(function(){var i=document.getElementById('grpCode');if(i)i.value=q.toUpperCase();},300);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render);else render();
+})();
+</script>
 </body></html>

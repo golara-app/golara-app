@@ -441,7 +441,7 @@ function backProfSections(){document.querySelectorAll('#profile .prof-block').fo
 <div class="card" style="border-color:var(--gold)"><b>🪙 محفظة KICK — عملة التطبيق</b>
 <p class="meta" style="white-space:normal">اكسب KICK من قراءة المباراة والهتاف وتشكيلتي، وادعم بها معلقيك وادخل البطولات. تشتريها بـPi وتحوّل أرباحك إلى Pi.</p>
 <div class="card" style="margin:12px 0"><b>🪙 سعر Pi المباشر</b><div id="piPrice" class="meta" style="white-space:normal">جاري جلب السعر الحي…</div><div id="ardaPrice" class="meta" style="white-space:normal"></div></div><div class="points-hero"><div class="num" id="goalBalance">0</div><div class="meta">KICK · كل 100 KICK = 1 Pi</div></div>
-<div class="row" style="margin-top:12px"><button onclick="buyGoal(100,1)">100 KICK<br>بـ1 Pi</button><button onclick="buyGoal(550,5)">550 KICK<br>بـ5 Pi</button><button onclick="buyGoal(1200,10)">1200 KICK<br>بـ10 Pi</button></div>
+<p class="meta" style="white-space:normal"><b>شحن KICK من محفظة Pi:</b> اختر الباقة وادفع من محفظتك داخل Pi Browser، وتُضاف KICK لرصيدك بعد تأكيد الدفع.</p><div class="row" style="margin-top:12px"><button onclick="buyGoal(100,1)">اشحن 100 KICK<br>بـ1 Pi</button><button onclick="buyGoal(550,5)">اشحن 550 KICK<br>بـ5 Pi</button><button onclick="buyGoal(1200,10)">اشحن 1200 KICK<br>بـ10 Pi</button></div><p class="note" id="piChargeMsg"></p>
 <button class="big-btn pi-btn" onclick="withdrawGoal()">حوّل أرباحي إلى Pi 🪙</button>
 <p class="note" id="walletMsg"></p></div>
 <div class="card"><b>⭐ GOLARA نجم المباراة — 1 Pi شهرياً</b>
@@ -455,7 +455,7 @@ function backProfSections(){document.querySelectorAll('#profile .prof-block').fo
  <p class="meta" style="white-space:normal;margin:0">اضغط الزر مرة واحدة وسيصل طلب مكافأة أول دخول التجريبية (1 Test Pi بلا قيمة حقيقية) إلى إدارة GOLARA تلقائياً.</p>
  <button type="button" class="big-btn pi-btn" id="piUidSendBtn" onclick="sendPiUidAuto()" style="margin-top:14px;width:100%;padding:16px;border-radius:16px;font-size:18px;font-weight:800">🎁 استلم مكافأة أول دخول</button>
  <p class="note" id="piUidSendMsg" aria-live="polite" style="text-align:center;font-weight:700"></p>
- <p class="note" style="font-size:12px;line-height:1.7;opacity:.85;margin:6px 2px 0">بضغطك على الزر توافق على إرسال رمز uid واسم مستخدم Pi إلى إدارة GOLARA لاستلام مكافأة أول دخول فقط. لا تُطلب عبارة السر أو بذرة المحفظة أبداً.</p>
+ <p class="note" style="font-size:12px;line-height:1.7;opacity:.85;margin:6px 2px 0">بضغطك على الزر توافق على استلام مكافأة أول دخول في محفظة Pi الخاصة بك. لا تُطلب عبارة السر أو بذرة المحفظة أبداً.</p>
 </div>
 </div>
 <div class="prof-block" id="prof-settings"><div class="prof-head"><div class="prof-ico">⚙️</div><div><div class="prof-title">الإعدادات</div><div class="prof-sub">التنبيهات واللغة والمظهر والأصوات وجواز تيفو</div></div></div>
@@ -488,7 +488,7 @@ function backProfSections(){document.querySelectorAll('#profile .prof-block').fo
  <p class="note" style="white-space:normal">التصدير يستثني بيانات الدخول ورقم الهاتف. الحذف يمسح التفضيلات والنشاط المحلي فقط ولا يغيّر حساب Pi أو شروطه.</p>
 </div>
 </div>
-<p class="note">GOLARA v2.6 · بناء 30-12 · مكافأة أول دخول بضغطة واحدة — صُنع لمشجعي كرة القدم على Pi Network</p></section>
+<p class="note">GOLARA v2.6 · بناء 01-01 · محفظة نشطة — صُنع لمشجعي كرة القدم على Pi Network</p></section>
 </div>
 
 <div class="modal" id="matchSheet"><div class="sheet" id="matchSheetBody"></div></div>
@@ -688,7 +688,7 @@ var NOTIFS=[];
 var HOME_FILTER='الرئيسية';var leagueFilter=HOME_FILTER, currentRoom='', tipTarget='', tipValue=50;
 var fantasyLeague='السعودي';var squads={};try{squads=JSON.parse(localStorage.getItem('twelve-squads')||'{}')||{};}catch(e){squads={};}var squad=[];
 var pts=Number(localStorage.getItem('twelve-pts')||0);if(!isFinite(pts)||pts<0)pts=0;
-var goalBal=Number(localStorage.getItem('twelve-goal')||250);if(!isFinite(goalBal)||goalBal<0)goalBal=250;
+var goalBal=Number(localStorage.getItem('twelve-goal')||0);if(!isFinite(goalBal)||goalBal<0)goalBal=0;try{if(!localStorage.getItem('golara-wallet-real-v1')){if(localStorage.getItem('twelve-goal')!==null)goalBal=Math.max(0,goalBal-250);localStorage.setItem('twelve-goal',goalBal);localStorage.setItem('golara-wallet-real-v1','1');}}catch(e){}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function jsq(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
 var _toastTimer=null;function toast(t){var el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(_toastTimer);_toastTimer=setTimeout(function(){el.style.display='none'},3200);}
@@ -1269,7 +1269,7 @@ function syncProfile(){
 function syncWallet(){var el=document.getElementById('goalBalance');if(el)el.textContent=goalBal;}
 function buyGoal(amount,pi){
  if(!piReady){playSound('error');toast('شراء KICK بـPi يشتغل داخل Pi Browser بعد تسجيل التطبيق 🪙');return;}
- piPay(pi,'GOLARA: buy '+amount+' KICK');
+ piPay(pi,'GOLARA: buy '+amount+' KICK',amount);
 }
 function withdrawGoal(){
  if(goalBal<100){playSound('error');toast('الحد الأدنى للتحويل 100 KICK = 1 Pi 🪙 رصيدك '+goalBal);return;}
@@ -2315,12 +2315,13 @@ function showPiUid(uid,openPrivate){
  try{localStorage.setItem('golara-pi-uid',uid);}catch(e){}
  var box=document.getElementById('piPrivateMsg');
  if(box)box.hidden=false;var pe=document.getElementById('profPrivateEmpty');if(pe)pe.style.display='none';
- try{if(localStorage.getItem('golara-pi-uid-sent')===uid){var b=document.getElementById('piUidSendBtn'),m=document.getElementById('piUidSendMsg');if(b){b.disabled=true;b.textContent='✅ تم استلام طلب مكافأة أول دخول';}if(m)m.textContent='✅ مكافأة أول دخول التجريبية في الطريق. شكراً يا تيفو!';}}catch(e){}
+ try{if(localStorage.getItem('golara-pi-uid-sent')===uid){creditFirstLoginKick(uid);var b=document.getElementById('piUidSendBtn'),m=document.getElementById('piUidSendMsg');if(b){b.disabled=false;b.textContent='🔁 أعد إرسال مكافأة أول دخول';}if(m)m.textContent='طلبك مسجل وأُضيفت 100 KICK لمحفظتك. لو ما وصلك 1 Test Pi اضغط إعادة الإرسال مرة واحدة.';}}catch(e){}
  if(openPrivate){
   openProfile();
   if(typeof showProfSection==='function')showProfSection('prof-private');if(box){box.classList.add('flash');setTimeout(function(){box.classList.remove('flash');},2600);box.scrollIntoView({block:'start'});}
  }
 }
+function creditFirstLoginKick(uid){try{if(localStorage.getItem('golara-first-kick-credited')===uid)return false;goalBal+=100;localStorage.setItem('twelve-goal',goalBal);localStorage.setItem('golara-first-kick-credited',uid);if(typeof syncWallet==='function')syncWallet();if(typeof syncProfile==='function')syncProfile();return true;}catch(e){return false;}}
 async function sendPiUidAuto(){
  var msg=document.getElementById('piUidSendMsg'),btn=document.getElementById('piUidSendBtn');
  var uid=piUid||localStorage.getItem('golara-pi-uid');
@@ -2332,9 +2333,9 @@ async function sendPiUidAuto(){
   var r=await fetch('https://golara-push.golara-app-football.workers.dev/collect-uid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid:uid,username:piUser||null,consent:true,app:'golara-test'})});
   var d=await r.json().catch(function(){return{};});
   if(!r.ok)throw new Error(d.error||'send failed');
-  localStorage.setItem('golara-pi-uid-sent',uid);
-  if(btn)btn.textContent='✅ تم استلام طلب مكافأة أول دخول';
-  if(msg)msg.textContent=d.duplicate?'✅ طلبك مسجل عندنا من قبل، مكافأة أول دخول في الطريق.':'✅ تم! مكافأة أول دخول التجريبية في الطريق. شكراً يا تيفو!';
+  localStorage.setItem('golara-pi-uid-sent',uid);creditFirstLoginKick(uid);
+  if(btn){btn.disabled=false;btn.textContent='🔁 أعد إرسال مكافأة أول دخول';}
+  if(msg)msg.textContent=d.dispatched?'✅ أُرسلت مكافأتك الآن: 100 KICK في محفظتك و1 Test Pi في الطريق لمحفظة Pi.':(d.alreadyDispatched?'✅ مكافأتك أُرسلت من قبل، راجع محفظة Pi.':'✅ طلبك مسجل و100 KICK في محفظتك، و1 Test Pi في الطريق.');
   toast('✅ تم استلام طلب مكافأة أول دخول');
  }catch(e){if(btn){btn.disabled=false;btn.textContent='🎁 استلم مكافأة أول دخول';}if(msg)msg.textContent='تعذر الإرسال، اضغط الزر مرة ثانية.';}
 }
@@ -2356,13 +2357,14 @@ async function piLogin(){
   closeSheets();toast('أهلاً بك في الملعب يا تيفو @'+piUser+' 1️⃣2️⃣');
  }catch(e){toast('تعذر دخول الملعب، حاول مرة ثانية');}
 }
-function piPay(amount,memo){
- if(!piReady){playSound('error');toast('الدفع بـPi يشتغل داخل Pi Browser بعد تسجيل التطبيق في بوابة مطوري Pi 🪙');return;}
- Pi.createPayment({amount:amount,memo:memo,metadata:{app:'golara'}},{
-  onReadyForServerApproval:function(){},
-  onReadyForServerCompletion:function(){playSound('kick');toast('استلمنا الدفع ⭐ يكتمل بعد تحقق خادم GOLARA منه');},
-  onCancel:function(){playSound('tap');toast('أُلغي الدفع');},
-  onError:function(){playSound('error');toast('صار خطأ في الدفع، حاول مرة ثانية');}});
+function piPay(amount,memo,kickAmount){
+ if(!piReady){playSound('error');toast('الشحن بـPi يشتغل داخل Pi Browser 🪙 افتح GOLARA Test من Pi');var cm=document.getElementById('piChargeMsg');if(cm)cm.textContent='افتح التطبيق داخل Pi Browser عشان تشحن من محفظة Pi.';return;}
+ var cm=document.getElementById('piChargeMsg');if(cm)cm.textContent='جاري فتح محفظة Pi للدفع…';
+ Pi.createPayment({amount:amount,memo:memo,metadata:{app:'golara',kick:kickAmount||0}},{
+  onReadyForServerApproval:function(paymentId){fetch('https://golara-push.golara-app-football.workers.dev/pi-payment/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentId:paymentId})}).then(function(r){if(!r.ok)throw 0;if(cm)cm.textContent='تمت الموافقة، أكمل الدفع في محفظة Pi…';}).catch(function(){if(cm)cm.textContent='تعذرت موافقة خادم الدفع، حاول مرة ثانية.';});},
+  onReadyForServerCompletion:function(paymentId,txid){fetch('https://golara-push.golara-app-football.workers.dev/pi-payment/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentId:paymentId,txid:txid})}).then(function(r){return r.json();}).then(function(d){if(d&&d.ok&&kickAmount){goalBal+=kickAmount;localStorage.setItem('twelve-goal',goalBal);syncWallet();syncProfile();playSound('kick');toast('✅ تم الشحن: +'+kickAmount+' KICK');if(cm)cm.textContent='✅ تم الشحن بنجاح، رصيدك الآن '+goalBal+' KICK.';}else if(cm)cm.textContent='وصل الدفع ويجري تأكيده، راجع رصيدك بعد لحظات.';}).catch(function(){if(cm)cm.textContent='وصل الدفع ويجري تأكيده، راجع رصيدك بعد لحظات.';});},
+  onCancel:function(){playSound('tap');toast('أُلغي الدفع');if(cm)cm.textContent='أُلغي الشحن، ما انخصم شيء.';},
+  onError:function(){playSound('error');toast('صار خطأ في الدفع، حاول مرة ثانية');if(cm)cm.textContent='صار خطأ في الدفع، حاول مرة ثانية.';}});
 }
 (function init(){
  restoreSettings();try{showPiUid(localStorage.getItem('golara-pi-uid'),false);}catch(e){}renderMatches();renderPredict();renderFantasy();renderCommentators();renderRooms();renderNotifs();syncProfile();syncWallet();
@@ -2389,13 +2391,13 @@ async function cloudLoad(u){
   if(typeof syncProfile==='function')syncProfile();
   if(typeof renderPredict==='function')renderPredict();
  }else{
-  await setDoc(ref,{name:u.displayName,email:u.email,picture:u.photoURL,points:parseInt(localStorage.getItem('twelve-pts')||'0'),kick:parseInt(localStorage.getItem('twelve-goal')||'250'),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  await setDoc(ref,{name:u.displayName,email:u.email,picture:u.photoURL,points:parseInt(localStorage.getItem('twelve-pts')||'0'),kick:parseInt(localStorage.getItem('twelve-goal')||'0'),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
  }
  cloudUid=u.uid;cloudLoaded=true;
 }
 async function cloudSave(){
  if(!cloudUid||!cloudLoaded)return;
- try{await setDoc(doc(db,'users',cloudUid),{points:parseInt(localStorage.getItem('twelve-pts')||'0'),kick:parseInt(localStorage.getItem('twelve-goal')||'250'),updatedAt:serverTimestamp()},{merge:true});}catch(e){}
+ try{await setDoc(doc(db,'users',cloudUid),{points:parseInt(localStorage.getItem('twelve-pts')||'0'),kick:parseInt(localStorage.getItem('twelve-goal')||'0'),updatedAt:serverTimestamp()},{merge:true});}catch(e){}
 }
 window.firebaseGoogleLogin=async function(){
  try{const r=await signInWithPopup(auth,new GoogleAuthProvider());const u=r.user;
@@ -2880,7 +2882,7 @@ function passportData(){
  var correct=0,preds=0;
  try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('twelve-pred-')===0)preds++;});}catch(e){}
  try{(MATCHES||[]).forEach(function(m){var s=localStorage.getItem('twelve-pred-'+m.id);if(s!==null&&m.done){var r=Number(m.hs)>Number(m.as)?0:(Number(m.hs)==Number(m.as)?1:2);if(Number(s)===r)correct++;}});}catch(e){}
- var points=Number(localStorage.getItem('twelve-pts')||0)||0,kick=localStorage.getItem('twelve-goal')===null?250:(Number(localStorage.getItem('twelve-goal'))||0);
+ var points=Number(localStorage.getItem('twelve-pts')||0)||0,kick=localStorage.getItem('twelve-goal')===null?0:(Number(localStorage.getItem('twelve-goal'))||0);
  var score=points+correct*25+preds*2+pins().length*3+follows().teams.length*5;
  var level=score>=1000?'أسطورة تيفو':score>=500?'قائد المدرج':score>=200?'صوت المدرج':score>=75?'تيفو صاعد':'تيفو جديد';
  return {points:points,correct:correct,preds:preds,kick:kick,score:score,level:level};

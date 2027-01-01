@@ -1,4 +1,4 @@
-const CACHE='golara-v20';
+const CACHE='golara-v21';
 const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 /* GitHub Pages يرسل Cache-Control: max-age=600؛ بدون no-store قد يخدم المتصفح
    index.html قديمة حتى 10 دقائق بعد النشر رغم رفع نسخة الكاش هنا. */

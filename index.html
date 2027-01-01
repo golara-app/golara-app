@@ -296,7 +296,7 @@ textarea{width:100%;font-size:16px;box-sizing:border-box;border-radius:14px;padd
 #piHomeBanner button{border:0;background:rgba(127,127,127,.16);border-radius:50%;width:28px;height:28px;font-size:13px;opacity:.75;cursor:pointer;padding:0;flex:none}
 @media(max-width:380px){#piHomeBanner{padding:8px 10px;gap:8px;border-radius:14px}#piHomeBanner .ad-ico{width:32px;height:32px;border-radius:10px;font-size:16px}#piHomeBanner .ad-txt{font-size:11.5px;line-height:1.45}}
 </style>
-<div id="piHomeBanner" role="complementary" aria-label="إعلان Pi"><span class="ad-ico" aria-hidden="true">📺</span><span class="ad-body"><span class="ad-tag">إعلان Pi</span><span class="ad-txt">من شبكة إعلانات Pi الرسمية، بعد قبول التطبيق في Pi.</span></span><button type="button" aria-label="إخفاء البانر" onclick="document.getElementById('piHomeBanner').style.display='none'">✕</button></div>
+<div id="piHomeBanner" role="complementary" aria-label="إعلان Pi"><span class="ad-ico" aria-hidden="true">📺</span><span class="ad-body"><span class="ad-tag">إعلان GOLARA</span><span class="ad-txt">شاهد إعلاننا من بطاقتي واكسب 5 KICK، حتى 3 مرات يومياً.</span></span><button type="button" aria-label="إخفاء البانر" onclick="document.getElementById('piHomeBanner').style.display='none'">✕</button></div>
 
 <div class="gnext-hub" id="golaraHub" aria-label="ملعبك الشخصي">
  <div class="gnext-head"><h3>🧭 ملعبك يا تيفو</h3><span class="gnext-fresh" id="golaraFreshness">جاري تحديث البيانات…</span></div>
@@ -426,16 +426,22 @@ function backProfSections(){document.querySelectorAll('#profile .prof-block').fo
 <p class="note" id="dailyRewardMsg" aria-live="polite" style="text-align:center;font-weight:700"></p>
 <p class="dr-note">لو فاتك يوم، هديته تروح عليك وتستلم هدية اليوم اللي دخلت فيه فقط، بلا تعويض. مكافأة تجريبية داخل التطبيق، وصرف Pi غير مفعّل حتى تكتمل محفظة التطبيق والتحقق.</p></div>
 </div>
-<div class="prof-block" id="prof-ads"><div class="prof-head"><div class="prof-ico">📺</div><div><div class="prof-title">إعلان Pi</div><div class="prof-sub">إعلان اختياري بمكافأة</div></div></div>
+<div class="prof-block" id="prof-ads"><div class="prof-head"><div class="prof-ico">📺</div><div><div class="prof-title">إعلانات GOLARA</div><div class="prof-sub">شاهد إعلاننا واكسب KICK</div></div></div>
 <style>
 #piAdsCard{padding:14px}
 #rewardedAdBtn{width:100%;padding:13px;border-radius:14px;font-size:15px;font-weight:800;margin-top:0}
 #rewardedAdBtn:disabled{opacity:.6}
 </style>
 <div class="card" id="piAdsCard">
-<button type="button" class="big-btn gold-btn" id="rewardedAdBtn" onclick="watchRewardedAd()">▶️ شاهد إعلاناً اختيارياً واكسب 5 KICK</button>
+<div id="houseAdStage" hidden style="border-radius:16px;padding:22px 16px;text-align:center;background:linear-gradient(135deg,#0a0f22,#12351f 55%,#6b5200);color:#fff;margin-bottom:12px">
+<div style="font-size:42px" id="houseAdIcon">⚽</div>
+<div id="houseAdTitle" style="font-size:22px;font-weight:900;margin:8px 0">GOLARA</div>
+<div id="houseAdText" style="font-size:15px;line-height:1.7">علّق، توقّع، واكسب</div>
+<div style="height:8px;background:rgba(255,255,255,.25);border-radius:99px;margin:16px 0 8px;overflow:hidden"><div id="houseAdBar" style="height:100%;width:0;background:#f5c542;transition:width 1s linear"></div></div>
+<div id="houseAdTimer" style="font-weight:800">15</div></div>
+<button type="button" class="big-btn gold-btn" id="rewardedAdBtn" onclick="watchRewardedAd()">▶️ شاهد إعلان GOLARA واكسب 5 KICK</button>
 <p class="note" id="rewardedAdMsg" aria-live="polite" style="text-align:center;font-weight:700"></p>
-<p class="dr-note" style="font-size:12px;line-height:1.7;opacity:.85;margin:8px 2px 0">الإعلان اختياري تماماً وبطلبك فقط، بحد أقصى 3 مرات في اليوم، والمكافأة KICK تجريبية داخل التطبيق. لا ربح حقيقي قبل إدراج Mainnet وقبول شبكة إعلانات Pi.</p></div>
+<p class="dr-note" style="font-size:12px;line-height:1.7;opacity:.85;margin:8px 2px 0">إعلان GOLARA شغال الآن: شاهده كاملاً 15 ثانية واكسب 5 KICK فوراً في محفظتك، بحد أقصى 3 مرات في اليوم.</p></div>
 </div>
 <div class="prof-block" id="prof-wallet"><div class="prof-head"><div class="prof-ico">🪙</div><div><div class="prof-title">محفظة KICK</div><div class="prof-sub">رصيدك وشراء KICK وتحويل الأرباح</div></div></div>
 <div class="card" style="border-color:var(--gold)"><b>🪙 محفظة KICK — عملة التطبيق</b>
@@ -488,7 +494,7 @@ function backProfSections(){document.querySelectorAll('#profile .prof-block').fo
  <p class="note" style="white-space:normal">التصدير يستثني بيانات الدخول ورقم الهاتف. الحذف يمسح التفضيلات والنشاط المحلي فقط ولا يغيّر حساب Pi أو شروطه.</p>
 </div>
 </div>
-<p class="note">GOLARA v2.6 · بناء 01-01 · محفظة نشطة — صُنع لمشجعي كرة القدم على Pi Network</p></section>
+<p class="note">GOLARA v2.6 · بناء 02-01 · إعلان GOLARA ومحفظة نشطة — صُنع لمشجعي كرة القدم على Pi Network</p></section>
 </div>
 
 <div class="modal" id="matchSheet"><div class="sheet" id="matchSheetBody"></div></div>
@@ -3248,24 +3254,26 @@ document.addEventListener('DOMContentLoaded',renderDailyReward);renderDailyRewar
 function rewardedState(){var today=riyadhToday(),st=null;try{st=JSON.parse(localStorage.getItem('golara-rewarded-ads')||'null');}catch(e){}
  if(!st||st.date!==today){st={date:today,count:0};localStorage.setItem('golara-rewarded-ads',JSON.stringify(st));}return st;}
 function renderRewarded(){var st=rewardedState(),btn=document.getElementById('rewardedAdBtn');if(!btn)return;
- btn.disabled=st.count>=3;btn.textContent=st.count>=3?'خلصت إعلانات اليوم ✓ ارجع بكرة':'▶️ شاهد إعلاناً اختيارياً واكسب 5 KICK ('+st.count+'/3 اليوم)';}
-async function watchRewardedAd(){var msg=document.getElementById('rewardedAdMsg'),st=rewardedState();
- if(st.count>=3){renderRewarded();return;}
- if(!window.Pi||!Pi.Ads||!Pi.Ads.showAd){msg.textContent='الإعلانات تظهر داخل Pi Browser بعد قبول شبكة إعلانات Pi — افتح GOLARA من Pi Browser.';return;}
- try{
-  if(Pi.nativeFeaturesList){var feats=await Pi.nativeFeaturesList();if(feats&&feats.indexOf('ad_network')<0){msg.textContent='شبكة إعلانات Pi غير متاحة في هذا المتصفح بعد.';return;}}
-  msg.textContent='جاري تجهيز الإعلان…';
-  var ready=await Pi.Ads.isAdReady('rewarded');
-  if(!ready||ready.ready===false){await Pi.Ads.requestAd('rewarded');}
-  var res=await Pi.Ads.showAd('rewarded');
-  if(res&&res.result==='AD_REWARDED'){
-   st.count++;localStorage.setItem('golara-rewarded-ads',JSON.stringify(st));
-   goalBal+=5;localStorage.setItem('twelve-goal',goalBal);if(typeof syncWallet==='function')syncWallet();
-   msg.textContent='مبروك! +5 KICK مكافأة مشاهدة الإعلان 🎁';
-   if(typeof playSound==='function')playSound('kick');
-  }else{msg.textContent='الإعلان ما اكتمل، فما في مكافأة. تقدر تحاول لاحقاً.';}
- }catch(e){msg.textContent='تعذر عرض الإعلان الآن، حاول لاحقاً من Pi Browser.';}
- renderRewarded();}
+ btn.disabled=st.count>=3;btn.textContent=st.count>=3?'خلصت إعلانات اليوم ✓ ارجع بكرة':'▶️ شاهد إعلان GOLARA واكسب 5 KICK ('+st.count+'/3 اليوم)';}
+var HOUSE_ADS=[
+ {icon:'⚽',title:'GOLARA — ملعبك يا تيفو',text:'مباريات اليوم كلها مرتبة بالأهمية، بنتائج حية لحظة بلحظة.'},
+ {icon:'🎯',title:'توقّع واكسب KICK',text:'توقعك الصحيح يكسبك أهدافاً وKICK في محفظتك.'},
+ {icon:'🎙️',title:'صوت المشجع',text:'علّق على المباراة بصوتك، وخلي التيفو يقيّمك ويدعمك بـKICK.'},
+ {icon:'🪙',title:'محفظة KICK نشطة',text:'اكسب من المكافآت اليومية والإعلانات، واشحن من محفظة Pi وقت ما تريد.'}];
+var houseAdPlaying=false;
+async function watchRewardedAd(){var msg=document.getElementById('rewardedAdMsg'),st=rewardedState(),btn=document.getElementById('rewardedAdBtn');
+ if(houseAdPlaying||st.count>=3){renderRewarded();return;}
+ houseAdPlaying=true;if(btn)btn.disabled=true;
+ var stage=document.getElementById('houseAdStage'),icon=document.getElementById('houseAdIcon'),title=document.getElementById('houseAdTitle'),text=document.getElementById('houseAdText'),bar=document.getElementById('houseAdBar'),timer=document.getElementById('houseAdTimer');
+ var ad=HOUSE_ADS[st.count%HOUSE_ADS.length];
+ if(stage)stage.hidden=false;if(icon)icon.textContent=ad.icon;if(title)title.textContent=ad.title;if(text)text.textContent=ad.text;
+ msg.textContent='إعلان GOLARA شغال… خليك معانا لين يخلص وتكسب 5 KICK.';
+ for(var left=15;left>=0;left--){if(timer)timer.textContent=left>0?('باقي '+left+' ثانية'):'خلص الإعلان ✓';if(bar)bar.style.width=((15-left)/15*100)+'%';if(left>0)await new Promise(function(r){setTimeout(r,1000);});}
+ st.count++;localStorage.setItem('golara-rewarded-ads',JSON.stringify(st));
+ goalBal+=5;localStorage.setItem('twelve-goal',goalBal);if(typeof syncWallet==='function')syncWallet();if(typeof syncProfile==='function')syncProfile();
+ msg.textContent='مبروك! +5 KICK دخلت محفظتك، رصيدك الآن '+goalBal+' KICK 🎁';
+ if(typeof playSound==='function')playSound('kick');
+ houseAdPlaying=false;renderRewarded();}
 document.addEventListener('DOMContentLoaded',renderRewarded);renderRewarded();
 </script>
 </body></html>

@@ -2321,13 +2321,12 @@ function showPiUid(uid,openPrivate){
  try{localStorage.setItem('golara-pi-uid',uid);}catch(e){}
  var box=document.getElementById('piPrivateMsg');
  if(box)box.hidden=false;var pe=document.getElementById('profPrivateEmpty');if(pe)pe.style.display='none';
- try{if(localStorage.getItem('golara-pi-uid-sent')===uid){creditFirstLoginKick(uid);var b=document.getElementById('piUidSendBtn'),m=document.getElementById('piUidSendMsg');if(b){b.disabled=false;b.textContent='🔁 أعد إرسال مكافأة أول دخول';}if(m)m.textContent='طلبك مسجل وأُضيفت 100 KICK لمحفظتك. لو ما وصلك 1 Test Pi اضغط إعادة الإرسال مرة واحدة.';}}catch(e){}
+ try{if(localStorage.getItem('golara-pi-uid-sent')===uid){var b=document.getElementById('piUidSendBtn'),m=document.getElementById('piUidSendMsg');if(b){b.disabled=false;b.textContent='🔁 أعد إرسال مكافأة أول دخول';}if(m)m.textContent='طلبك مسجل. لو ما وصلك 1 Test Pi لمحفظة Pi اضغط إعادة الإرسال مرة واحدة.';}}catch(e){}
  if(openPrivate){
   openProfile();
   if(typeof showProfSection==='function')showProfSection('prof-private');if(box){box.classList.add('flash');setTimeout(function(){box.classList.remove('flash');},2600);box.scrollIntoView({block:'start'});}
  }
 }
-function creditFirstLoginKick(uid){try{if(localStorage.getItem('golara-first-kick-credited')===uid)return false;goalBal+=100;localStorage.setItem('twelve-goal',goalBal);localStorage.setItem('golara-first-kick-credited',uid);if(typeof syncWallet==='function')syncWallet();if(typeof syncProfile==='function')syncProfile();return true;}catch(e){return false;}}
 async function sendPiUidAuto(){
  var msg=document.getElementById('piUidSendMsg'),btn=document.getElementById('piUidSendBtn');
  var uid=piUid||localStorage.getItem('golara-pi-uid');
@@ -2339,9 +2338,9 @@ async function sendPiUidAuto(){
   var r=await fetch('https://golara-push.golara-app-football.workers.dev/collect-uid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid:uid,username:piUser||null,consent:true,app:'golara-test'})});
   var d=await r.json().catch(function(){return{};});
   if(!r.ok)throw new Error(d.error||'send failed');
-  localStorage.setItem('golara-pi-uid-sent',uid);creditFirstLoginKick(uid);
+  localStorage.setItem('golara-pi-uid-sent',uid);
   if(btn){btn.disabled=false;btn.textContent='🔁 أعد إرسال مكافأة أول دخول';}
-  if(msg)msg.textContent=d.dispatched?'✅ أُرسلت مكافأتك الآن: 100 KICK في محفظتك و1 Test Pi في الطريق لمحفظة Pi.':(d.alreadyDispatched?'✅ مكافأتك أُرسلت من قبل، راجع محفظة Pi.':'✅ طلبك مسجل و100 KICK في محفظتك، و1 Test Pi في الطريق.');
+  if(msg)msg.textContent=d.dispatched?'✅ أُرسلت مكافأتك الآن: 1 Test Pi في الطريق لمحفظة Pi.':(d.alreadyDispatched?'✅ مكافأتك أُرسلت من قبل، راجع محفظة Pi.':'✅ طلبك مسجل، و1 Test Pi في الطريق لمحفظة Pi.');
   toast('✅ تم استلام طلب مكافأة أول دخول');
  }catch(e){if(btn){btn.disabled=false;btn.textContent='🎁 استلم مكافأة أول دخول';}if(msg)msg.textContent='تعذر الإرسال، اضغط الزر مرة ثانية.';}
 }

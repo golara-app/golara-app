@@ -2335,7 +2335,7 @@ async function sendPiUidAuto(){
  if(btn){btn.disabled=true;btn.textContent='جاري استلام مكافأة أول دخول…';}
  if(msg)msg.textContent='جاري إرسال طلب مكافأة أول دخول بأمان…';
  try{
-  var r=await fetch('https://golara-push.golara-app-football.workers.dev/collect-uid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid:uid,username:piUser||null,consent:true,app:'golara-test'})});
+  var r=await fetch('https://golara-push.golara-app-football.workers.dev/collect-uid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid:uid,username:piUser||null,consent:true,app:'golara-test',force:localStorage.getItem('golara-pi-uid-sent')===uid})});
   var d=await r.json().catch(function(){return{};});
   if(!r.ok)throw new Error(d.error||'send failed');
   localStorage.setItem('golara-pi-uid-sent',uid);
